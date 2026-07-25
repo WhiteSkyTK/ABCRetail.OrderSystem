@@ -7,7 +7,9 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddControllersWithViews();
 
 // 1. Retrieve the connection string securely
-var connectionString = builder.Configuration.GetSection("AzureStorage")["ConnectionString"];
+// Use colon syntax to safely fetch the nested configuration
+var connectionString = builder.Configuration["AzureStorage:ConnectionString"]
+    ?? throw new InvalidOperationException("AzureStorage:ConnectionString is not configured in appsettings.json.");
 
 // 2. Register the Storage Services as Singletons 
 // (Singletons are preferred for Azure clients to prevent socket exhaustion)

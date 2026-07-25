@@ -13,9 +13,10 @@ namespace ABCRetail.OrderSystem.Services
         {
             var serviceClient = new BlobServiceClient(connectionString);
             _containerClient = serviceClient.GetBlobContainerClient("product-images");
-
-            // Allow public read access to the blobs so images can render on the website
-            _containerClient.CreateIfNotExists(PublicAccessType.Blob);
+            // PublicAccessType.None is required because your Azure storage account
+            // has public access disabled at the account level.
+            // Images are still accessible in your app via the SDK using your account key.
+            _containerClient.CreateIfNotExists(PublicAccessType.None);
         }
 
         public async Task DeleteImageAsync(string blobName)
@@ -28,13 +29,15 @@ namespace ABCRetail.OrderSystem.Services
         {
             var imageUrls = new List<string>();
             var blobs = _containerClient.GetBlobsAsync();
-
             await foreach (var blob in blobs)
             {
                 var blobClient = _containerClient.GetBlobClient(blob.Name);
-                imageUrls.Add(blobClient.Uri.ToString());
+                // Generate a SAS URL valid for 1 hour
+                var sasUri = blobClient.GenerateSasUri(
+                    Azure.Storage.Sas.BlobSasPermissions.Read,
+                    DateTimeOffset.UtcNow.AddHours(1));
+                imageUrls.Add(sasUri.ToString());
             }
-
             return imageUrls;
         }
 

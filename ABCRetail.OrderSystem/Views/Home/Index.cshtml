@@ -2,41 +2,185 @@
     ViewData["Title"] = "Dashboard";
 }
 
-<!-- Hero Section with Animate.css -->
-<div class="text-center py-5 animate__animated animate__fadeIn">
-    <h1 class="display-4 fw-bold mb-3">Welcome to ABC Retail</h1>
-    <p class="lead text-muted">Cloud-native order processing and inventory management.</p>
-    <button class="btn btn-primary btn-lg mt-3 animate__animated animate__pulse animate__infinite">
-        Process New Orders
-    </button>
+<!-- ======= HERO ======= -->
+<div class="dashboard-hero animate-fade-up">
+    <div class="row align-items-center">
+        <div class="col-md-8">
+            <p class="text-uppercase fw-bold mb-1" style="color:var(--accent-red);font-size:.8rem;letter-spacing:.12em">
+                <i class="bi bi-cloud-fill me-1"></i>Azure Cloud Operations
+            </p>
+            <h1>ABC Retail Command Centre</h1>
+            <p class="mb-3">Real-time order processing, inventory tracking, and customer management — all powered by Azure Storage Services.</p>
+            <a asp-controller="Order" asp-action="Index" class="btn btn-primary me-2">
+                <i class="bi bi-box-seam me-1"></i>View Order Queue
+            </a>
+            <a asp-controller="Customer" asp-action="Create" class="btn btn-outline-light btn-sm">
+                <i class="bi bi-person-plus me-1"></i>Add Customer
+            </a>
+        </div>
+        <div class="col-md-4 d-none d-md-flex justify-content-end">
+            <div style="font-size:5rem;opacity:.15;">🏪</div>
+        </div>
+    </div>
 </div>
 
-<!-- Grid Section with AOS (Animate On Scroll) -->
-<div class="row mt-5">
-    <div class="col-md-4" data-aos="fade-up" data-aos-delay="100">
-        <div class="card shadow-sm border-0">
-            <div class="card-body text-center p-4">
-                <h5 class="card-title">Customer Profiles</h5>
-                <p class="card-text text-muted">Manage user data securely via Azure Tables.</p>
-            </div>
+<!-- ======= HOLIDAY BANNER ======= -->
+<div class="holiday-banner animate-fade-up-delay-1">
+    <span class="holiday-icon">🎄</span>
+    <div>
+        <div class="holiday-title">PEAK SEASON — Christmas 2026</div>
+        <p class="holiday-text">High transaction volume expected. Xbox Series X, PlayStation 5, and iPhone 16 Pro are trending. Monitor queue throughput closely.</p>
+    </div>
+    <span class="badge-holiday ms-auto">LIVE</span>
+</div>
+
+<!-- ======= STAT CARDS ======= -->
+<div class="row g-3 mb-4 animate-fade-up-delay-1">
+    <div class="col-6 col-md-3">
+        <div class="stat-card red">
+            <span class="stat-icon">👥</span>
+            <div class="stat-number" data-count="6">0</div>
+            <div class="stat-label">Customers</div>
         </div>
     </div>
-
-    <div class="col-md-4" data-aos="fade-up" data-aos-delay="200">
-        <div class="card shadow-sm border-0">
-            <div class="card-body text-center p-4">
-                <h5 class="card-title">Product Media</h5>
-                <p class="card-text text-muted">Fast, global image delivery via Blob Storage.</p>
-            </div>
+    <div class="col-6 col-md-3">
+        <div class="stat-card blue">
+            <span class="stat-icon">🖼️</span>
+            <div class="stat-number" data-count="7">0</div>
+            <div class="stat-label">Product Images</div>
         </div>
     </div>
-
-    <div class="col-md-4" data-aos="fade-up" data-aos-delay="300">
-        <div class="card shadow-sm border-0">
-            <div class="card-body text-center p-4">
-                <h5 class="card-title">Message Queues</h5>
-                <p class="card-text text-muted">Reliable transaction logging and processing.</p>
-            </div>
+    <div class="col-6 col-md-3">
+        <div class="stat-card green">
+            <span class="stat-icon">📦</span>
+            <div class="stat-number" data-count="8">0</div>
+            <div class="stat-label">Queue Messages</div>
         </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="stat-card gold">
+            <span class="stat-icon">📄</span>
+            <div class="stat-number" data-count="6">0</div>
+            <div class="stat-label">Log Files</div>
+        </div>
+    </div>
+</div>
+
+<!-- ======= AZURE SERVICES GRID ======= -->
+<div class="section-header animate-fade-up-delay-2">
+    <div>
+        <h2>Azure Storage Services</h2>
+        <p>Four services working together to power ABC Retail's cloud infrastructure</p>
+    </div>
+</div>
+
+<div class="row g-3 mb-5">
+    <div class="col-md-6 col-lg-3" data-aos="fade-up" data-aos-delay="0">
+        <a asp-controller="Customer" asp-action="Index" class="service-card card card-body text-center">
+            <span class="service-icon">🗄️</span>
+            <h5>Table Storage</h5>
+            <p>Customer profiles and product metadata stored as structured NoSQL entities in Azure Tables.</p>
+            <span class="badge-holiday mt-2" style="background:linear-gradient(135deg,#3182ce,#2b6cb0)">
+                6 Records
+            </span>
+        </a>
+    </div>
+    <div class="col-md-6 col-lg-3" data-aos="fade-up" data-aos-delay="100">
+        <a asp-controller="Image" asp-action="Index" class="service-card card card-body text-center">
+            <span class="service-icon">🖼️</span>
+            <h5>Blob Storage</h5>
+            <p>Product images and multimedia assets served globally via Azure Blob containers.</p>
+            <span class="badge-holiday mt-2" style="background:linear-gradient(135deg,#805ad5,#6b46c1)">
+                7 Images
+            </span>
+        </a>
+    </div>
+    <div class="col-md-6 col-lg-3" data-aos="fade-up" data-aos-delay="200">
+        <a asp-controller="Order" asp-action="Index" class="service-card card card-body text-center">
+            <span class="service-icon">📬</span>
+            <h5>Queue Storage</h5>
+            <p>Order processing and inventory messages queued reliably for async consumption.</p>
+            <span class="badge-holiday mt-2" style="background:linear-gradient(135deg,#38a169,#276749)">
+                8 Messages
+            </span>
+        </a>
+    </div>
+    <div class="col-md-6 col-lg-3" data-aos="fade-up" data-aos-delay="300">
+        <a asp-controller="Log" asp-action="Index" class="service-card card card-body text-center">
+            <span class="service-icon">📁</span>
+            <h5>File Storage</h5>
+            <p>System diagnostic and audit logs stored in Azure File Shares, accessible like a network drive.</p>
+            <span class="badge-holiday mt-2">
+                6 Files
+            </span>
+        </a>
+    </div>
+</div>
+
+<!-- ======= HOLIDAY PRODUCTS TABLE ======= -->
+<div class="section-header animate-fade-up-delay-2">
+    <div>
+        <h2>Peak Season Products</h2>
+        <p>Top-selling items driving Christmas 2026 order volume</p>
+    </div>
+</div>
+
+<div class="card mb-5" data-aos="fade-up">
+    <div class="card-body p-0">
+        <table class="table table-hover">
+            <thead>
+                <tr>
+                    <th>Product</th>
+                    <th>Category</th>
+                    <th>Unit Price</th>
+                    <th>Stock Status</th>
+                    <th>Storage Service</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td><strong>Xbox Series X</strong></td>
+                    <td>Gaming Console</td>
+                    <td>R9,999</td>
+                    <td><span class="badge bg-warning text-dark">Low Stock</span></td>
+                    <td><span class="badge" style="background:#3182ce">Blob + Queue</span></td>
+                </tr>
+                <tr>
+                    <td><strong>PlayStation 5</strong></td>
+                    <td>Gaming Console</td>
+                    <td>R11,499</td>
+                    <td><span class="badge bg-danger">Critical</span></td>
+                    <td><span class="badge" style="background:#3182ce">Blob + Queue</span></td>
+                </tr>
+                <tr>
+                    <td><strong>iPhone 16 Pro 256GB</strong></td>
+                    <td>Smartphone</td>
+                    <td>R24,999</td>
+                    <td><span class="badge bg-success">In Stock</span></td>
+                    <td><span class="badge" style="background:#3182ce">Blob + Table</span></td>
+                </tr>
+                <tr>
+                    <td><strong>Samsung Galaxy S25 Ultra</strong></td>
+                    <td>Smartphone</td>
+                    <td>R18,999</td>
+                    <td><span class="badge bg-success">In Stock</span></td>
+                    <td><span class="badge" style="background:#3182ce">Blob + Queue</span></td>
+                </tr>
+                <tr>
+                    <td><strong>Nintendo Switch OLED</strong></td>
+                    <td>Gaming Console</td>
+                    <td>R5,999</td>
+                    <td><span class="badge bg-warning text-dark">Low Stock</span></td>
+                    <td><span class="badge" style="background:#3182ce">Blob + Queue</span></td>
+                </tr>
+                <tr>
+                    <td><strong>Sony WH-1000XM5</strong></td>
+                    <td>Audio</td>
+                    <td>R4,999</td>
+                    <td><span class="badge bg-success">In Stock</span></td>
+                    <td><span class="badge" style="background:#3182ce">Blob + Table</span></td>
+                </tr>
+            </tbody>
+        </table>
     </div>
 </div>

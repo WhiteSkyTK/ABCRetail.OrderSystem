@@ -3,42 +3,64 @@
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>@ViewData["Title"] - ABC Retail</title>
+    <title>@ViewData["Title"] - ABC Retail Cloud</title>
 
-    <!-- Standard Bootstrap -->
+    <!-- Bootstrap 5 -->
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <!-- Bootstrap Icons -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" />
+    <!-- AOS (Animate On Scroll) -->
+    <link href="https://unpkg.com/aos@@2.3.1/dist/aos.css" rel="stylesheet" />
+    <!-- Our custom styles -->
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
-
-    <!-- Plug-and-Play Animation Libraries -->
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/4.1.1/animate.min.css" />
-    <link href="https://unpkg.com/aos@2.3.1/dist/aos.css" rel="stylesheet">
 </head>
 <body>
+
+    <!-- ======= NAVBAR ======= -->
     <header>
-        <!-- The navbar will slide down smoothly when the page loads -->
-        <nav class="navbar navbar-expand-sm navbar-toggleable-sm navbar-dark bg-dark border-bottom box-shadow mb-3 animate__animated animate__fadeInDown">
-            <div class="container-fluid">
-                <a class="navbar-brand fw-bold" asp-area="" asp-controller="Home" asp-action="Index">ABC Retail Cloud</a>
-                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target=".navbar-collapse" aria-controls="navbarSupportedContent"
-                        aria-expanded="false" aria-label="Toggle navigation">
+        <nav class="navbar navbar-expand-md navbar-dark">
+            <div class="container">
+                <!-- Brand -->
+                <a class="navbar-brand" asp-controller="Home" asp-action="Index">
+                    <i class="bi bi-cloud-fill me-2" style="color:var(--accent-red)"></i>ABC Retail
+                    <span class="brand-dot"></span>
+                </a>
+
+                <!-- Mobile toggler -->
+                <button class="navbar-toggler border-0" type="button"
+                        data-bs-toggle="collapse" data-bs-target="#mainNav"
+                        aria-controls="mainNav" aria-expanded="false" aria-label="Toggle navigation">
                     <span class="navbar-toggler-icon"></span>
                 </button>
-                <div class="navbar-collapse collapse d-sm-inline-flex justify-content-between">
-                    <ul class="navbar-nav flex-grow-1">
+
+                <!-- Nav links -->
+                <div class="collapse navbar-collapse" id="mainNav">
+                    <ul class="navbar-nav ms-auto gap-1">
                         <li class="nav-item">
-                            <a class="nav-link text-light" asp-area="" asp-controller="Home" asp-action="Index">Dashboard</a>
+                            <a class="nav-link" asp-controller="Home" asp-action="Index">
+                                <i class="bi bi-speedometer2 me-1"></i>Dashboard
+                            </a>
                         </li>
                         <li class="nav-item">
-                            <a class="nav-link text-light" asp-area="" asp-controller="Customer" asp-action="Index">Customers</a>
+                            <a class="nav-link" asp-controller="Customer" asp-action="Index">
+                                <i class="bi bi-people me-1"></i>Customers
+                            </a>
                         </li>
                         <li class="nav-item">
-                            <a class="nav-link text-light" asp-area="" asp-controller="Image" asp-action="Index">Products</a>
+                            <a class="nav-link" asp-controller="Image" asp-action="Index">
+                                <i class="bi bi-image me-1"></i>Products
+                            </a>
                         </li>
                         <li class="nav-item">
-                            <a class="nav-link text-light" asp-area="" asp-controller="Order" asp-action="Index">Orders</a>
+                            <a class="nav-link" asp-controller="Order" asp-action="Index">
+                                <i class="bi bi-box-seam me-1"></i>Orders
+                                <span class="queue-pulse" data-bs-toggle="tooltip" title="Queue is live"></span>
+                            </a>
                         </li>
                         <li class="nav-item">
-                            <a class="nav-link text-light" asp-area="" asp-controller="Log" asp-action="Index">Logs</a>
+                            <a class="nav-link" asp-controller="Log" asp-action="Index">
+                                <i class="bi bi-journal-text me-1"></i>Logs
+                            </a>
                         </li>
                     </ul>
                 </div>
@@ -46,29 +68,37 @@
         </nav>
     </header>
 
-    <div class="container">
-        <main role="main" class="pb-3">
+    <!-- ======= MAIN CONTENT ======= -->
+    <div class="container mt-4">
+        <main role="main" class="pb-4">
             @RenderBody()
         </main>
     </div>
 
-    <footer class="border-top footer text-muted mt-5">
-        <div class="container">
-            &copy; 2026 - ABCRetail.OrderSystem
+    <!-- ======= FOOTER ======= -->
+    <footer class="footer mt-5">
+        <div class="container d-flex justify-content-between align-items-center">
+            <span>
+                <i class="bi bi-cloud-fill me-1" style="color:var(--accent-red)"></i>
+                &copy; 2026 ABC Retail Cloud &mdash; ST10296818
+            </span>
+            <span>
+                <i class="bi bi-database me-1"></i>Azure Storage &nbsp;|&nbsp;
+                <i class="bi bi-shield-check me-1"></i>Secured
+            </span>
         </div>
     </footer>
 
+    <!-- Toast container (populated by site.js) -->
+    <div id="toast-container"></div>
+
+    <!-- Scripts -->
     <script src="~/lib/jquery/dist/jquery.min.js"></script>
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://unpkg.com/aos@@2.3.1/dist/aos.js"></script>
     <script src="~/js/site.js" asp-append-version="true"></script>
-
-    <!-- Initialize AOS (Animate On Scroll) -->
-    <script src="https://unpkg.com/aos@2.3.1/dist/aos.js"></script>
     <script>
-        AOS.init({
-            duration: 800, // animation duration in milliseconds
-            once: true     // whether animation should happen only once - while scrolling down
-        });
+        AOS.init({ duration: 600, once: true, offset: 60 });
     </script>
 
     @await RenderSectionAsync("Scripts", required: false)

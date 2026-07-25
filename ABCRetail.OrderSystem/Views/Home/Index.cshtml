@@ -1,8 +1,42 @@
 ﻿@{
-    ViewData["Title"] = "Home Page";
+    ViewData["Title"] = "Dashboard";
 }
 
-<div class="text-center">
-    <h1 class="display-4">Welcome</h1>
-    <p>Learn about <a href="https://learn.microsoft.com/aspnet/core">building Web apps with ASP.NET Core</a>.</p>
+<!-- Hero Section with Animate.css -->
+<div class="text-center py-5 animate__animated animate__fadeIn">
+    <h1 class="display-4 fw-bold mb-3">Welcome to ABC Retail</h1>
+    <p class="lead text-muted">Cloud-native order processing and inventory management.</p>
+    <button class="btn btn-primary btn-lg mt-3 animate__animated animate__pulse animate__infinite">
+        Process New Orders
+    </button>
+</div>
+
+<!-- Grid Section with AOS (Animate On Scroll) -->
+<div class="row mt-5">
+    <div class="col-md-4" data-aos="fade-up" data-aos-delay="100">
+        <div class="card shadow-sm border-0">
+            <div class="card-body text-center p-4">
+                <h5 class="card-title">Customer Profiles</h5>
+                <p class="card-text text-muted">Manage user data securely via Azure Tables.</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-4" data-aos="fade-up" data-aos-delay="200">
+        <div class="card shadow-sm border-0">
+            <div class="card-body text-center p-4">
+                <h5 class="card-title">Product Media</h5>
+                <p class="card-text text-muted">Fast, global image delivery via Blob Storage.</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-4" data-aos="fade-up" data-aos-delay="300">
+        <div class="card shadow-sm border-0">
+            <div class="card-body text-center p-4">
+                <h5 class="card-title">Message Queues</h5>
+                <p class="card-text text-muted">Reliable transaction logging and processing.</p>
+            </div>
+        </div>
+    </div>
 </div>

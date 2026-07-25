@@ -1,7 +1,20 @@
+using ABCRetail.OrderSystem.Services;
+using ABCRetail.OrderSystem.Interfaces;
+
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
 builder.Services.AddControllersWithViews();
+
+// 1. Retrieve the connection string securely
+var connectionString = builder.Configuration.GetSection("AzureStorage")["ConnectionString"];
+
+// 2. Register the Storage Services as Singletons 
+// (Singletons are preferred for Azure clients to prevent socket exhaustion)
+builder.Services.AddSingleton<ITableStorageService>(new TableStorageService(connectionString));
+builder.Services.AddSingleton<IBlobStorageService>(new BlobStorageService(connectionString));
+builder.Services.AddSingleton<IQueueStorageService>(new QueueStorageService(connectionString));
+builder.Services.AddSingleton<IFileStorageService>(new FileStorageService(connectionString));
 
 var app = builder.Build();
 

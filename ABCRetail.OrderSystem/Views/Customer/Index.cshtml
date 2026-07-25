@@ -1,0 +1,51 @@
+﻿@model IEnumerable<ABCRetail.OrderSystem.Models.CustomerProfile>
+
+@{
+    ViewData["Title"] = "Customer Profiles";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4 animate__animated animate__fadeIn">
+    <h2>Customer Management</h2>
+    <a asp-action="Create" class="btn btn-primary shadow-sm">
+        + Add New Customer
+    </a>
+</div>
+
+<div class="card border-0 shadow-sm" data-aos="fade-up">
+    <div class="card-body p-0">
+        <table class="table table-hover mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>First Name</th>
+                    <th>Last Name</th>
+                    <th>Email</th>
+                    <th>Phone Number</th>
+                    <th>Date Added</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (!Model.Any())
+                {
+                    <tr>
+                        <td colspan="5" class="text-center py-4 text-muted">
+                            No customers found. Add your first customer to see data here.
+                        </td>
+                    </tr>
+                }
+                else
+                {
+                    foreach (var item in Model)
+                    {
+                        <tr>
+                            <td>@item.FirstName</td>
+                            <td>@item.LastName</td>
+                            <td>@item.Email</td>
+                            <td>@item.PhoneNumber</td>
+                            <td>@(item.Timestamp?.ToString("MMM dd, yyyy") ?? "N/A")</td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

@@ -1,0 +1,41 @@
+﻿@model IEnumerable<string>
+
+@{
+    ViewData["Title"] = "Product Gallery";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4 animate__animated animate__fadeInDown">
+    <div>
+        <h2 class="fw-bold">Product Media</h2>
+        <p class="text-muted">Images served directly from Azure Blob Storage.</p>
+    </div>
+    <a asp-action="Upload" class="btn btn-primary shadow-sm animate__animated animate__pulse animate__infinite">
+        + Upload New Image
+    </a>
+</div>
+
+<div class="row row-cols-1 row-cols-md-3 g-4">
+    @if (!Model.Any())
+    {
+        <div class="col-12 text-center py-5 text-muted animate__animated animate__fadeIn">
+            <p>No product images found. Click the upload button to add some!</p>
+        </div>
+    }
+    else
+    {
+        foreach (var url in Model)
+        {
+            <div class="col" data-aos="fade-up">
+                <div class="card h-100 border-0 shadow-sm">
+                    <!-- The image source points directly to the Azure Blob URL -->
+                    <img src="@url" class="card-img-top" alt="Product Image" style="object-fit: cover; height: 250px;">
+                    <div class="card-footer bg-white border-top-0 text-center pb-3">
+                        <small class="text-muted text-truncate d-block">
+                            @url.Split('/').Last() <!-- Extracts just the filename from the URL -->
+                        </small>
+                    </div>
+                </div>
+            </div>
+        }
+    }
+</div>

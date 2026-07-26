@@ -1,17 +1,20 @@
-﻿@{
+﻿@model ABCRetail.OrderSystem.Models.DashboardViewModel
+@{
     ViewData["Title"] = "Dashboard";
 }
 
-<<<<<<< Updated upstream
-<!-- ======= HERO ======= -->
-<div class="dashboard-hero animate-fade-up">
+<!-- ── HERO ─────────────────────────────────────────────────── -->
+<div class="dashboard-hero fade-up">
     <div class="row align-items-center">
         <div class="col-md-8">
-            <p class="text-uppercase fw-bold mb-1" style="color:var(--accent-red);font-size:.8rem;letter-spacing:.12em">
+            <p class="mb-1" style="font-size:.78rem;font-weight:700;text-transform:uppercase;letter-spacing:.12em;color:rgba(255,255,255,.55)">
                 <i class="bi bi-cloud-fill me-1"></i>Azure Cloud Operations
             </p>
             <h1>ABC Retail Command Centre</h1>
-            <p class="mb-3">Real-time order processing, inventory tracking, and customer management — all powered by Azure Storage Services.</p>
+            <p>
+                Real-time order processing, inventory management, and customer data —
+                powered by Azure Table, Blob, Queue, and File Storage.
+            </p>
             <a asp-controller="Order" asp-action="Index" class="btn btn-primary me-2">
                 <i class="bi bi-box-seam me-1"></i>View Order Queue
             </a>
@@ -19,208 +22,315 @@
                 <i class="bi bi-person-plus me-1"></i>Add Customer
             </a>
         </div>
-        <div class="col-md-4 d-none d-md-flex justify-content-end">
-            <div style="font-size:5rem;opacity:.15;">🏪</div>
+        <div class="col-md-4 d-none d-md-flex justify-content-end pe-2">
+            <i class="bi bi-buildings" style="font-size:5rem;opacity:.08;color:#fff"></i>
         </div>
     </div>
 </div>
 
-<!-- ======= HOLIDAY BANNER ======= -->
-<div class="holiday-banner animate-fade-up-delay-1">
-    <span class="holiday-icon">🎄</span>
+<!-- ── PEAK SEASON BANNER ─────────────────────────────────── -->
+<div class="peak-banner fade-up-1">
+    <span style="font-size:1.5rem">🎄</span>
     <div>
-        <div class="holiday-title">PEAK SEASON — Christmas 2026</div>
-        <p class="holiday-text">High transaction volume expected. Xbox Series X, PlayStation 5, and iPhone 16 Pro are trending. Monitor queue throughput closely.</p>
+        <strong>PEAK SEASON — Christmas 2026</strong><br />
+        High transaction volume expected. Xbox Series X, PlayStation 5, and iPhone 16 Pro are top sellers.
+        Monitor the Order Queue closely for processing delays.
     </div>
-    <span class="badge-holiday ms-auto">LIVE</span>
+    <span class="status-badge live ms-auto">LIVE</span>
 </div>
 
-<!-- ======= STAT CARDS ======= -->
-<div class="row g-3 mb-4 animate-fade-up-delay-1">
+<!-- ── STAT CARDS (real counts from Azure) ───────────────── -->
+<div class="row g-3 mb-4 fade-up-1">
+
     <div class="col-6 col-md-3">
-        <div class="stat-card red">
-            <span class="stat-icon">👥</span>
-            <div class="stat-number" data-count="6">0</div>
+        <div class="stat-card blue">
+            <span class="stat-icon-bg">👥</span>
+            <div class="stat-number" data-count="@Model.CustomerCount">
+                @if (Model.CustomerError)
+                {
+                    <span style="font-size:1rem;color:#ca8a04">Unavailable</span>
+                }
+                else
+                {
+
+                    @Model.CustomerCount
+                }
+            </div>
             <div class="stat-label">Customers</div>
         </div>
     </div>
+
     <div class="col-6 col-md-3">
         <div class="stat-card blue">
-            <span class="stat-icon">🖼️</span>
-            <div class="stat-number" data-count="7">0</div>
+            <span class="stat-icon-bg">🖼️</span>
+            <div class="stat-number" data-count="@Model.ImageCount">
+                @if (Model.ImageError)
+                {
+                    <span style="font-size:1rem;color:#ca8a04">Unavailable</span>
+                }
+                else
+                {
+
+                    @Model.ImageCount
+                }
+            </div>
             <div class="stat-label">Product Images</div>
         </div>
     </div>
+
     <div class="col-6 col-md-3">
         <div class="stat-card green">
-            <span class="stat-icon">📦</span>
-            <div class="stat-number" data-count="8">0</div>
+            <span class="stat-icon-bg">📦</span>
+            <div class="stat-number" data-count="@Model.QueueMessageCount">
+                @if (Model.QueueError)
+                {
+                    <span style="font-size:1rem;color:#ca8a04">Unavailable</span>
+                }
+                else
+                {
+
+                    @Model.QueueMessageCount
+                }
+            </div>
             <div class="stat-label">Queue Messages</div>
         </div>
     </div>
+
     <div class="col-6 col-md-3">
-        <div class="stat-card gold">
-            <span class="stat-icon">📄</span>
-            <div class="stat-number" data-count="6">0</div>
+        <div class="stat-card amber">
+            <span class="stat-icon-bg">📄</span>
+            <div class="stat-number" data-count="@Model.LogFileCount">
+                @if (Model.LogError)
+                {
+                    <span style="font-size:1rem;color:#ca8a04">Unavailable</span>
+                }
+                else
+                {
+
+                    @Model.LogFileCount
+                }
+            </div>
             <div class="stat-label">Log Files</div>
         </div>
     </div>
+
 </div>
 
-<!-- ======= AZURE SERVICES GRID ======= -->
-<div class="section-header animate-fade-up-delay-2">
+<!-- ── AZURE SERVICES GRID ────────────────────────────────── -->
+<div class="section-header fade-up-2">
     <div>
         <h2>Azure Storage Services</h2>
-        <p>Four services working together to power ABC Retail's cloud infrastructure</p>
+        <p>Click any service to view, upload, or manage its data</p>
     </div>
 </div>
 
-<div class="row g-3 mb-5">
-    <div class="col-md-6 col-lg-3" data-aos="fade-up" data-aos-delay="0">
-        <a asp-controller="Customer" asp-action="Index" class="service-card card card-body text-center">
+<div class="row g-3 mb-4">
+    <div class="col-sm-6 col-lg-3" data-aos="fade-up" data-aos-delay="0">
+        <a asp-controller="Customer" asp-action="Index" class="service-card">
             <span class="service-icon">🗄️</span>
             <h5>Table Storage</h5>
-            <p>Customer profiles and product metadata stored as structured NoSQL entities in Azure Tables.</p>
-            <span class="badge-holiday mt-2" style="background:linear-gradient(135deg,#3182ce,#2b6cb0)">
-                6 Records
+            <p>Customer profiles stored as NoSQL entities in Azure Tables.</p>
+            <span class="service-count">
+                @(Model.CustomerError ? "Error" : $"{Model.CustomerCount} record{(Model.CustomerCount == 1 ? "" : "s")}")
             </span>
         </a>
     </div>
-    <div class="col-md-6 col-lg-3" data-aos="fade-up" data-aos-delay="100">
-        <a asp-controller="Image" asp-action="Index" class="service-card card card-body text-center">
+    <div class="col-sm-6 col-lg-3" data-aos="fade-up" data-aos-delay="80">
+        <a asp-controller="Image" asp-action="Index" class="service-card">
             <span class="service-icon">🖼️</span>
             <h5>Blob Storage</h5>
-            <p>Product images and multimedia assets served globally via Azure Blob containers.</p>
-            <span class="badge-holiday mt-2" style="background:linear-gradient(135deg,#805ad5,#6b46c1)">
-                7 Images
+            <p>Product images served from Azure Blob containers.</p>
+            <span class="service-count">
+                @(Model.ImageError ? "Error" : $"{Model.ImageCount} image{(Model.ImageCount == 1 ? "" : "s")}")
             </span>
         </a>
     </div>
-    <div class="col-md-6 col-lg-3" data-aos="fade-up" data-aos-delay="200">
-        <a asp-controller="Order" asp-action="Index" class="service-card card card-body text-center">
+    <div class="col-sm-6 col-lg-3" data-aos="fade-up" data-aos-delay="160">
+        <a asp-controller="Order" asp-action="Index" class="service-card">
             <span class="service-icon">📬</span>
             <h5>Queue Storage</h5>
-            <p>Order processing and inventory messages queued reliably for async consumption.</p>
-            <span class="badge-holiday mt-2" style="background:linear-gradient(135deg,#38a169,#276749)">
-                8 Messages
+            <p>Order processing messages in the Azure Queue.</p>
+            <span class="service-count">
+                @(Model.QueueError ? "Error" : $"{Model.QueueMessageCount} message{(Model.QueueMessageCount == 1 ? "" : "s")}")
             </span>
         </a>
     </div>
-    <div class="col-md-6 col-lg-3" data-aos="fade-up" data-aos-delay="300">
-        <a asp-controller="Log" asp-action="Index" class="service-card card card-body text-center">
+    <div class="col-sm-6 col-lg-3" data-aos="fade-up" data-aos-delay="240">
+        <a asp-controller="Log" asp-action="Index" class="service-card">
             <span class="service-icon">📁</span>
             <h5>File Storage</h5>
-            <p>System diagnostic and audit logs stored in Azure File Shares, accessible like a network drive.</p>
-            <span class="badge-holiday mt-2">
-                6 Files
+            <p>System logs in Azure File Shares.</p>
+            <span class="service-count">
+                @(Model.LogError ? "Error" : $"{Model.LogFileCount} file{(Model.LogFileCount == 1 ? "" : "s")}")
             </span>
         </a>
     </div>
 </div>
 
-<!-- ======= HOLIDAY PRODUCTS TABLE ======= -->
-<div class="section-header animate-fade-up-delay-2">
-    <div>
-        <h2>Peak Season Products</h2>
-        <p>Top-selling items driving Christmas 2026 order volume</p>
+<!-- ── RECENT ACTIVITY (two columns) ─────────────────────── -->
+<div class="row g-3 mb-4" data-aos="fade-up">
+
+    <!-- Recent Customers -->
+    <div class="col-md-6">
+        <div class="card h-100">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span><i class="bi bi-people me-2" style="color:var(--azure-blue)"></i>Recent Customers</span>
+                <a asp-controller="Customer" asp-action="Index" class="btn btn-sm btn-outline-secondary">View all</a>
+            </div>
+            <div class="card-body p-0">
+                @if (Model.CustomerError)
+                {
+                    <p class="text-muted p-3 mb-0" style="font-size:.85rem">
+                        <i class="bi bi-exclamation-triangle me-1"></i>
+                        Could not load customer data — check the Customers page for details.
+                    </p>
+                }
+                else if (!Model.RecentCustomers.Any())
+                {
+                    <p class="text-muted text-center py-4 mb-0" style="font-size:.85rem">
+                        No customers yet. <a asp-controller="Customer" asp-action="Create">Add your first customer.</a>
+                    </p>
+                }
+                else
+                {
+                    <table class="table table-hover mb-0">
+                        <thead>
+                            <tr>
+                                <th>Name</th>
+                                <th>Email</th>
+                                <th>Added</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var c in Model.RecentCustomers)
+                            {
+                                <tr>
+                                    <td class="fw-semibold">@c.FirstName @c.LastName</td>
+                                    <td class="text-muted">@c.Email</td>
+                                    <td class="text-muted">@(c.Timestamp?.ToString("dd MMM") ?? "—")</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                }
+            </div>
+        </div>
     </div>
+
+    <!-- Recent Queue Messages -->
+    <div class="col-md-6">
+        <div class="card h-100">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span><i class="bi bi-box-seam me-2" style="color:var(--azure-blue)"></i>Recent Orders</span>
+                <a asp-controller="Order" asp-action="Index" class="btn btn-sm btn-outline-secondary">View queue</a>
+            </div>
+            <div class="card-body" style="padding:.75rem !important">
+                @if (Model.QueueError)
+                {
+                    <p class="text-muted mb-0" style="font-size:.85rem">
+                        <i class="bi bi-exclamation-triangle me-1"></i>
+                        Could not load queue — check the Orders page.
+                    </p>
+                }
+                else if (!Model.RecentMessages.Any())
+                {
+                    <p class="text-muted text-center py-3 mb-0" style="font-size:.85rem">
+                        No messages in the queue yet.
+                        <a asp-controller="Order" asp-action="Index">Send your first order.</a>
+                    </p>
+                }
+                else
+                {
+                    <div style="display:flex;flex-direction:column;gap:.35rem">
+                        @foreach (var msg in Model.RecentMessages)
+                        {
+                            <div style="background:#0d1117;border-radius:6px;border-left:3px solid #57e389;
+                                                padding:.5rem .75rem;font-family:var(--font-mono);font-size:.76rem;color:#c9d1d9;
+                                                word-break:break-word;">
+                                @msg
+                            </div>
+                        }
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+
 </div>
 
-<div class="card mb-5" data-aos="fade-up">
-    <div class="card-body p-0">
-        <table class="table table-hover">
-            <thead>
-                <tr>
-                    <th>Product</th>
-                    <th>Category</th>
-                    <th>Unit Price</th>
-                    <th>Stock Status</th>
-                    <th>Storage Service</th>
-                </tr>
-            </thead>
-            <tbody>
-                <tr>
-                    <td><strong>Xbox Series X</strong></td>
-                    <td>Gaming Console</td>
-                    <td>R9,999</td>
-                    <td><span class="badge bg-warning text-dark">Low Stock</span></td>
-                    <td><span class="badge" style="background:#3182ce">Blob + Queue</span></td>
-                </tr>
-                <tr>
-                    <td><strong>PlayStation 5</strong></td>
-                    <td>Gaming Console</td>
-                    <td>R11,499</td>
-                    <td><span class="badge bg-danger">Critical</span></td>
-                    <td><span class="badge" style="background:#3182ce">Blob + Queue</span></td>
-                </tr>
-                <tr>
-                    <td><strong>iPhone 16 Pro 256GB</strong></td>
-                    <td>Smartphone</td>
-                    <td>R24,999</td>
-                    <td><span class="badge bg-success">In Stock</span></td>
-                    <td><span class="badge" style="background:#3182ce">Blob + Table</span></td>
-                </tr>
-                <tr>
-                    <td><strong>Samsung Galaxy S25 Ultra</strong></td>
-                    <td>Smartphone</td>
-                    <td>R18,999</td>
-                    <td><span class="badge bg-success">In Stock</span></td>
-                    <td><span class="badge" style="background:#3182ce">Blob + Queue</span></td>
-                </tr>
-                <tr>
-                    <td><strong>Nintendo Switch OLED</strong></td>
-                    <td>Gaming Console</td>
-                    <td>R5,999</td>
-                    <td><span class="badge bg-warning text-dark">Low Stock</span></td>
-                    <td><span class="badge" style="background:#3182ce">Blob + Queue</span></td>
-                </tr>
-                <tr>
-                    <td><strong>Sony WH-1000XM5</strong></td>
-                    <td>Audio</td>
-                    <td>R4,999</td>
-                    <td><span class="badge bg-success">In Stock</span></td>
-                    <td><span class="badge" style="background:#3182ce">Blob + Table</span></td>
-                </tr>
-            </tbody>
-        </table>
-    </div>
-=======
-<!-- Hero Section with Animate.css -->
-<div class="text-center py-5 animate__animated animate__fadeIn">
-    <h1 class="display-4 fw-bold mb-3">Welcome to ABC Retail</h1>
-    <p class="lead text-muted">Cloud-native order processing and inventory management.</p>
-    <button class="btn btn-primary btn-lg mt-3 animate__animated animate__pulse animate__infinite">
-        Process New Orders
-    </button>
->>>>>>> Stashed changes
-</div>
+<!-- ── RECENT LOGS + RECENT IMAGES ───────────────────────── -->
+<div class="row g-3" data-aos="fade-up">
 
-<!-- Grid Section with AOS (Animate On Scroll) -->
-<div class="row mt-5">
-    <div class="col-md-4" data-aos="fade-up" data-aos-delay="100">
-        <div class="card shadow-sm border-0">
-            <div class="card-body text-center p-4">
-                <h5 class="card-title">Customer Profiles</h5>
-                <p class="card-text text-muted">Manage user data securely via Azure Tables.</p>
+    <!-- Recent Log Files -->
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span><i class="bi bi-journal-text me-2" style="color:var(--azure-blue)"></i>Recent Logs</span>
+                <a asp-controller="Log" asp-action="Index" class="btn btn-sm btn-outline-secondary">View all</a>
+            </div>
+            <div>
+                @if (Model.LogError)
+                {
+                    <p class="text-muted p-3 mb-0" style="font-size:.85rem">
+                        <i class="bi bi-exclamation-triangle me-1"></i>Could not load log files.
+                    </p>
+                }
+                else if (!Model.RecentLogs.Any())
+                {
+                    <p class="text-muted text-center py-4 mb-0" style="font-size:.85rem">
+                        No log files yet. <a asp-controller="Log" asp-action="Upload">Upload one.</a>
+                    </p>
+                }
+                else
+                {
+                    @foreach (var log in Model.RecentLogs)
+                    {
+                        <div class="file-row">
+                            <span class="file-icon">📄</span>
+                            <span class="file-name">@log</span>
+                            <span class="file-tag">File Share</span>
+                        </div>
+                    }
+                }
             </div>
         </div>
     </div>
 
-    <div class="col-md-4" data-aos="fade-up" data-aos-delay="200">
-        <div class="card shadow-sm border-0">
-            <div class="card-body text-center p-4">
-                <h5 class="card-title">Product Media</h5>
-                <p class="card-text text-muted">Fast, global image delivery via Blob Storage.</p>
+    <!-- Recent Product Images -->
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span><i class="bi bi-image me-2" style="color:var(--azure-blue)"></i>Recent Products</span>
+                <a asp-controller="Image" asp-action="Index" class="btn btn-sm btn-outline-secondary">View gallery</a>
+            </div>
+            <div class="card-body">
+                @if (Model.ImageError)
+                {
+                    <p class="text-muted mb-0" style="font-size:.85rem">
+                        <i class="bi bi-exclamation-triangle me-1"></i>Could not load images.
+                    </p>
+                }
+                else if (!Model.RecentImages.Any())
+                {
+                    <p class="text-muted text-center py-3 mb-0" style="font-size:.85rem">
+                        No product images yet. <a asp-controller="Image" asp-action="Upload">Upload one.</a>
+                    </p>
+                }
+                else
+                {
+                    <div class="row g-2">
+                        @foreach (var url in Model.RecentImages)
+                        {
+                            <div class="col-4">
+                                <img src="@url"
+                                     alt="Product"
+                                     style="width:100%;height:80px;object-fit:cover;border-radius:6px;border:1px solid var(--border)" />
+                            </div>
+                        }
+                    </div>
+                }
             </div>
         </div>
     </div>
 
-    <div class="col-md-4" data-aos="fade-up" data-aos-delay="300">
-        <div class="card shadow-sm border-0">
-            <div class="card-body text-center p-4">
-                <h5 class="card-title">Message Queues</h5>
-                <p class="card-text text-muted">Reliable transaction logging and processing.</p>
-            </div>
-        </div>
-    </div>
 </div>

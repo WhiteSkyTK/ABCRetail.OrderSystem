@@ -1,33 +1,47 @@
 /* ============================================================
-   ABC Retail Cloud Portal — site.css
-   Design: Retail Command Centre
+   ABC Retail Cloud Portal — site.css  (v2)
+   Design: Clean Enterprise — Azure Blue on White
    ============================================================ */
 
-/* --- Custom Properties (Design Tokens) --- */
+/* ?? Design Tokens ???????????????????????????????????????????? */
 :root {
-    --bg-page: #f0f4f8;
+    /* Brand */
+    --azure-blue: #0078d4; /* Microsoft Azure brand blue  */
+    --azure-dark: #005a9e;
+    --azure-light: #e6f2fb;
+    /* Surface */
+    --bg-page: #f3f6f9;
     --bg-card: #ffffff;
-    --bg-dark: #1a202c;
-    --bg-dark-2: #2d3748;
-    --accent-red: #e53e3e;
-    --accent-red-dark: #c53030;
-    --accent-blue: #3182ce;
-    --accent-green: #38a169;
-    --accent-gold: #d69e2e; /* holiday / peak-season indicator */
-    --text-primary: #1a202c;
-    --text-muted: #718096;
-    --text-light: #f7fafc;
-    --border-light: #e2e8f0;
-    --shadow-sm: 0 1px 3px rgba(0,0,0,.08), 0 1px 2px rgba(0,0,0,.06);
-    --shadow-md: 0 4px 12px rgba(0,0,0,.10), 0 2px 4px rgba(0,0,0,.06);
-    --shadow-lg: 0 10px 30px rgba(0,0,0,.12);
-    --radius: 12px;
-    --radius-sm: 8px;
-    --transition: all .2s ease;
-    --font-mono: 'Courier New', Courier, monospace;
+    --bg-nav: #1e3a5f; /* deep navy — distinct from generic black */
+    /* Semantic */
+    --success: #107c10;
+    --success-bg: #dff6dd;
+    --warning: #8a6914;
+    --warning-bg: #fff4ce;
+    --danger: #a4262c;
+    --danger-bg: #fde7e9;
+    --info: #005b70;
+    --info-bg: #cff4fc;
+    /* Text */
+    --text-primary: #1b1b1b;
+    --text-muted: #6e7b8b;
+    --text-light: #f3f6f9;
+    /* Borders & shadows */
+    --border: #dde3ea;
+    --shadow-xs: 0 1px 2px rgba(0,0,0,.06);
+    --shadow-sm: 0 2px 6px rgba(0,0,0,.08);
+    --shadow-md: 0 6px 18px rgba(0,0,0,.10);
+    --shadow-lg: 0 12px 32px rgba(0,0,0,.12);
+    /* Radii */
+    --r: 10px;
+    --r-sm: 6px;
+    /* Motion */
+    --ease: .18s ease;
+    /* Monospace (for queue messages) */
+    --font-mono: 'Cascadia Code','Fira Code','Courier New',monospace;
 }
 
-/* --- Reset & Base --- */
+/* ?? Reset / Base ?????????????????????????????????????????????? */
 *, *::before, *::after {
     box-sizing: border-box;
 }
@@ -44,237 +58,344 @@ html {
 }
 
 body {
-    background-color: var(--bg-page);
+    background: var(--bg-page);
     color: var(--text-primary);
-    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
     margin-bottom: 80px;
     -webkit-font-smoothing: antialiased;
 }
 
-/* --- Focus Styles (Accessibility) --- */
-.btn:focus, .form-control:focus, .form-check-input:focus, .form-select:focus {
-    box-shadow: 0 0 0 3px rgba(49,130,206,.35);
+/* ?? Focus ????????????????????????????????????????????????????? */
+:focus-visible {
+    outline: 2px solid var(--azure-blue);
+    outline-offset: 2px;
+}
+
+.btn:focus, .form-control:focus, .form-select:focus, .form-check-input:focus {
+    box-shadow: 0 0 0 3px rgba(0,120,212,.25);
     outline: none;
 }
 
-/* ============================================================
-   NAVIGATION
-   ============================================================ */
+/* ???????????????????????????????????????????????????????????????
+   NAVBAR
+??????????????????????????????????????????????????????????????? */
 .navbar {
-    background: var(--bg-dark) !important;
-    padding: .85rem 1.5rem;
-    border-bottom: 3px solid var(--accent-red) !important;
-    box-shadow: var(--shadow-md);
+    background: var(--bg-nav) !important;
+    padding: .7rem 0;
+    border-bottom: none !important;
+    box-shadow: 0 2px 12px rgba(0,0,0,.18);
 }
 
 .navbar-brand {
     font-weight: 800;
-    font-size: 1.2rem;
-    letter-spacing: -.5px;
+    font-size: 1.15rem;
+    letter-spacing: -.4px;
     color: #fff !important;
+    display: flex;
+    align-items: center;
+    gap: .4rem;
 }
 
-    .navbar-brand .brand-dot {
-        display: inline-block;
-        width: 8px;
-        height: 8px;
-        background: var(--accent-red);
-        border-radius: 50%;
-        margin-left: 4px;
-        animation: pulse-dot 2s infinite;
-    }
+.brand-badge {
+    background: var(--azure-blue);
+    color: #fff;
+    font-size: .65rem;
+    font-weight: 700;
+    padding: .15em .5em;
+    border-radius: 4px;
+    text-transform: uppercase;
+    letter-spacing: .06em;
+}
 
 .nav-link {
-    color: rgba(255,255,255,.75) !important;
+    color: rgba(255,255,255,.72) !important;
     font-weight: 500;
-    padding: .5rem .9rem !important;
-    border-radius: var(--radius-sm);
-    transition: var(--transition);
-    position: relative;
+    font-size: .875rem;
+    padding: .45rem .8rem !important;
+    border-radius: var(--r-sm);
+    transition: var(--ease);
 }
 
     .nav-link:hover {
         color: #fff !important;
-        background: rgba(255,255,255,.1);
+        background: rgba(255,255,255,.12);
     }
 
     .nav-link.active-nav {
         color: #fff !important;
-        background: rgba(229,62,62,.25);
+        background: var(--azure-blue);
     }
 
-    /* Live-pulse badge on Orders nav item */
-    .nav-link .queue-pulse {
-        position: relative;
-        top: -1px;
-        margin-left: 6px;
-    }
-
-.queue-pulse::before {
-    content: '';
+/* Live pulse on Orders link */
+.queue-pulse {
     display: inline-block;
     width: 7px;
     height: 7px;
-    background: var(--accent-green);
+    background: #57e389;
     border-radius: 50%;
-    animation: pulse-dot 1.5s infinite;
+    margin-left: 5px;
     vertical-align: middle;
+    animation: pulse-ring 2s ease infinite;
 }
 
-/* ============================================================
-   PAGE WRAPPER
-   ============================================================ */
+/* ???????????????????????????????????????????????????????????????
+   LAYOUT
+??????????????????????????????????????????????????????????????? */
 .container {
-    max-width: 1180px;
+    max-width: 1200px;
 }
 
-/* ============================================================
-   CARDS
-   ============================================================ */
+/* ???????????????????????????????????????????????????????????????
+   CARDS (base)
+??????????????????????????????????????????????????????????????? */
 .card {
-    border: 1px solid var(--border-light) !important;
-    border-radius: var(--radius) !important;
-    box-shadow: var(--shadow-sm);
-    transition: var(--transition);
     background: var(--bg-card);
+    border: 1px solid var(--border) !important;
+    border-radius: var(--r) !important;
+    box-shadow: var(--shadow-xs);
+    transition: box-shadow var(--ease);
 }
 
     .card:hover {
-        box-shadow: var(--shadow-md);
+        box-shadow: var(--shadow-sm);
     }
 
 .card-header {
-    background: transparent !important;
-    border-bottom: 1px solid var(--border-light) !important;
-    padding: 1.25rem 1.5rem !important;
+    background: #fafbfc !important;
+    border-bottom: 1px solid var(--border) !important;
+    padding: 1rem 1.25rem !important;
     font-weight: 700;
+    font-size: .9rem;
 }
 
 .card-body {
-    padding: 1.5rem !important;
+    padding: 1.25rem !important;
 }
 
-.card-footer {
-    padding: 1rem 1.5rem !important;
-}
-
-/* ============================================================
-   STAT CARDS (Dashboard)
-   ============================================================ */
+/* ???????????????????????????????????????????????????????????????
+   STAT CARDS  (dashboard counters)
+??????????????????????????????????????????????????????????????? */
 .stat-card {
-    border-radius: var(--radius) !important;
-    border: none !important;
-    padding: 1.5rem;
+    background: var(--bg-card);
+    border: 1px solid var(--border) !important;
+    border-radius: var(--r) !important;
+    border-left-width: 4px !important; /* colour accent on left edge */
+    padding: 1.25rem 1.4rem;
+    transition: transform var(--ease), box-shadow var(--ease);
     position: relative;
     overflow: hidden;
-    transition: transform .25s ease, box-shadow .25s ease;
 }
 
     .stat-card:hover {
-        transform: translateY(-4px);
-        box-shadow: var(--shadow-lg) !important;
-    }
-
-    .stat-card .stat-icon {
-        font-size: 2.5rem;
-        opacity: .15;
-        position: absolute;
-        right: 1.25rem;
-        top: 1rem;
-    }
-
-    .stat-card .stat-number {
-        font-size: 2.4rem;
-        font-weight: 900;
-        line-height: 1;
-        letter-spacing: -1px;
-        font-variant-numeric: tabular-nums;
-    }
-
-    .stat-card .stat-label {
-        font-size: .8rem;
-        font-weight: 600;
-        text-transform: uppercase;
-        letter-spacing: .08em;
-        opacity: .8;
-        margin-top: .4rem;
-    }
-
-    .stat-card.red {
-        background: linear-gradient(135deg, #e53e3e, #c53030);
-        color: #fff;
+        transform: translateY(-3px);
+        box-shadow: var(--shadow-md);
     }
 
     .stat-card.blue {
-        background: linear-gradient(135deg, #3182ce, #2b6cb0);
-        color: #fff;
+        border-left-color: var(--azure-blue) !important;
     }
 
     .stat-card.green {
-        background: linear-gradient(135deg, #38a169, #276749);
-        color: #fff;
+        border-left-color: var(--success) !important;
     }
 
-    .stat-card.dark {
-        background: linear-gradient(135deg, #2d3748, #1a202c);
-        color: #fff;
+    .stat-card.amber {
+        border-left-color: #ca8a04 !important;
     }
 
-    .stat-card.gold {
-        background: linear-gradient(135deg, #d69e2e, #b7791f);
-        color: #fff;
+    .stat-card.slate {
+        border-left-color: #475569 !important;
     }
 
-/* ============================================================
+.stat-number {
+    font-size: 2.4rem;
+    font-weight: 900;
+    line-height: 1;
+    letter-spacing: -1px;
+    color: var(--text-primary);
+}
+
+.stat-label {
+    font-size: .78rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: .08em;
+    color: var(--text-muted);
+    margin-top: .4rem;
+}
+
+.stat-icon-bg {
+    position: absolute;
+    right: 1rem;
+    top: 50%;
+    transform: translateY(-50%);
+    font-size: 2.8rem;
+    opacity: .06;
+}
+
+/* ???????????????????????????????????????????????????????????????
    SECTION HEADER
-   ============================================================ */
+??????????????????????????????????????????????????????????????? */
 .section-header {
     display: flex;
     justify-content: space-between;
     align-items: flex-end;
-    margin-bottom: 1.25rem;
-    border-bottom: 2px solid var(--border-light);
+    border-bottom: 1px solid var(--border);
     padding-bottom: .75rem;
+    margin-bottom: 1.25rem;
 }
 
     .section-header h2 {
+        font-size: 1.25rem;
         font-weight: 800;
-        font-size: 1.6rem;
-        letter-spacing: -.5px;
+        letter-spacing: -.4px;
         margin: 0;
     }
 
     .section-header p {
         color: var(--text-muted);
-        margin: .25rem 0 0;
-        font-size: .9rem;
+        font-size: .85rem;
+        margin: .2rem 0 0;
     }
 
-/* ============================================================
+/* ???????????????????????????????????????????????????????????????
+   DASHBOARD HERO
+??????????????????????????????????????????????????????????????? */
+.dashboard-hero {
+    background: linear-gradient(120deg, var(--bg-nav) 0%, #0f2b4a 100%);
+    color: #fff;
+    border-radius: var(--r);
+    padding: 2.5rem 2rem;
+    margin-bottom: 1.75rem;
+    position: relative;
+    overflow: hidden;
+    box-shadow: var(--shadow-md);
+}
+
+    .dashboard-hero::after {
+        content: '';
+        position: absolute;
+        right: -40px;
+        top: -40px;
+        width: 220px;
+        height: 220px;
+        background: rgba(0,120,212,.18);
+        border-radius: 50%;
+        pointer-events: none;
+    }
+
+    .dashboard-hero h1 {
+        font-size: 1.9rem;
+        font-weight: 900;
+        letter-spacing: -.5px;
+        position: relative;
+        z-index: 1;
+        margin-bottom: .4rem;
+    }
+
+    .dashboard-hero p {
+        opacity: .78;
+        font-size: .95rem;
+        position: relative;
+        z-index: 1;
+        margin-bottom: 1.25rem;
+    }
+
+/* ???????????????????????????????????????????????????????????????
+   ALERT BANNER  (holiday peak season)
+??????????????????????????????????????????????????????????????? */
+.peak-banner {
+    display: flex;
+    align-items: flex-start;
+    gap: .9rem;
+    background: var(--warning-bg);
+    border: 1px solid #e6be62;
+    border-left: 4px solid #ca8a04;
+    border-radius: var(--r);
+    padding: 1rem 1.25rem;
+    margin-bottom: 1.5rem;
+    font-size: .88rem;
+}
+
+    .peak-banner strong {
+        color: var(--warning);
+    }
+
+/* ???????????????????????????????????????????????????????????????
+   SERVICE GRID CARDS  (dashboard navigation cards)
+??????????????????????????????????????????????????????????????? */
+.service-card {
+    display: block;
+    text-decoration: none;
+    color: var(--text-primary);
+    background: var(--bg-card);
+    border: 1px solid var(--border) !important;
+    border-radius: var(--r) !important;
+    padding: 1.5rem;
+    transition: transform var(--ease), box-shadow var(--ease), border-color var(--ease);
+}
+
+    .service-card:hover {
+        transform: translateY(-4px);
+        box-shadow: var(--shadow-md);
+        border-color: var(--azure-blue) !important;
+        color: var(--text-primary);
+        text-decoration: none;
+    }
+
+.service-icon {
+    font-size: 2rem;
+    margin-bottom: .75rem;
+    display: block;
+}
+
+.service-card h5 {
+    font-weight: 700;
+    margin-bottom: .35rem;
+    font-size: .95rem;
+}
+
+.service-card p {
+    color: var(--text-muted);
+    font-size: .82rem;
+    margin: 0 0 .75rem;
+}
+
+.service-count {
+    display: inline-block;
+    background: var(--azure-light);
+    color: var(--azure-dark);
+    font-size: .75rem;
+    font-weight: 700;
+    padding: .2em .65em;
+    border-radius: 20px;
+}
+
+/* ???????????????????????????????????????????????????????????????
    TABLES
-   ============================================================ */
+??????????????????????????????????????????????????????????????? */
 .table {
     margin: 0;
-    font-size: .9rem;
+    font-size: .875rem;
 }
 
     .table thead th {
-        background: var(--bg-page);
-        font-size: .75rem;
+        background: #f8f9fa;
+        font-size: .72rem;
         font-weight: 700;
         text-transform: uppercase;
         letter-spacing: .08em;
         color: var(--text-muted);
-        border-bottom: 2px solid var(--border-light);
-        padding: .875rem 1rem;
+        border-bottom: 1px solid var(--border);
+        padding: .75rem 1rem;
         white-space: nowrap;
+        border-top: none;
     }
 
     .table tbody td {
-        padding: .875rem 1rem;
+        padding: .8rem 1rem;
         vertical-align: middle;
-        border-bottom: 1px solid var(--border-light);
-        color: var(--text-primary);
+        border-bottom: 1px solid var(--border);
     }
 
     .table tbody tr:last-child td {
@@ -282,34 +403,35 @@ body {
     }
 
 .table-hover tbody tr:hover td {
-    background: rgba(49,130,206,.04);
+    background: var(--azure-light);
 }
 
-/* ============================================================
+/* ???????????????????????????????????????????????????????????????
    BUTTONS
-   ============================================================ */
+??????????????????????????????????????????????????????????????? */
 .btn {
     font-weight: 600;
-    border-radius: var(--radius-sm);
-    transition: var(--transition);
     font-size: .875rem;
+    border-radius: var(--r-sm);
     padding: .5rem 1.1rem;
+    transition: var(--ease);
 }
 
 .btn-primary {
-    background: var(--accent-red);
-    border-color: var(--accent-red);
+    background: var(--azure-blue);
+    border-color: var(--azure-blue);
+    color: #fff;
 }
 
-    .btn-primary:hover, .btn-primary:focus {
-        background: var(--accent-red-dark);
-        border-color: var(--accent-red-dark);
+    .btn-primary:hover {
+        background: var(--azure-dark);
+        border-color: var(--azure-dark);
         transform: translateY(-1px);
-        box-shadow: 0 4px 12px rgba(229,62,62,.4);
+        box-shadow: 0 4px 10px rgba(0,120,212,.35);
     }
 
 .btn-outline-secondary {
-    border-color: var(--border-light);
+    border-color: var(--border);
     color: var(--text-muted);
 }
 
@@ -317,403 +439,298 @@ body {
         background: var(--bg-page);
     }
 
-.btn-dark {
-    background: var(--bg-dark);
-    border-color: var(--bg-dark);
-}
-
-    .btn-dark:hover {
-        background: var(--bg-dark-2);
-    }
-
-/* ============================================================
+/* ???????????????????????????????????????????????????????????????
    FORMS
-   ============================================================ */
+??????????????????????????????????????????????????????????????? */
 .form-control, .form-select {
-    border: 1.5px solid var(--border-light);
-    border-radius: var(--radius-sm);
-    padding: .6rem .9rem;
+    border: 1.5px solid var(--border);
+    border-radius: var(--r-sm);
+    padding: .55rem .85rem;
     font-size: .9rem;
-    transition: var(--transition);
     background: var(--bg-card);
+    transition: border-color var(--ease);
 }
 
     .form-control:hover, .form-select:hover {
         border-color: #a0aec0;
     }
 
+    .form-control:focus, .form-select:focus {
+        border-color: var(--azure-blue);
+    }
+
 .form-label {
     font-weight: 600;
-    font-size: .875rem;
-    margin-bottom: .375rem;
+    font-size: .85rem;
+    margin-bottom: .35rem;
     color: var(--text-primary);
 }
 
-/* ============================================================
+/* ???????????????????????????????????????????????????????????????
    BADGES
-   ============================================================ */
-.badge-holiday {
-    background: linear-gradient(135deg, var(--accent-gold), #b7791f);
-    color: #fff;
-    font-size: .7rem;
+??????????????????????????????????????????????????????????????? */
+.status-badge {
+    display: inline-block;
+    font-size: .72rem;
     font-weight: 700;
-    padding: .3em .7em;
+    padding: .25em .65em;
     border-radius: 20px;
-    text-transform: uppercase;
-    letter-spacing: .06em;
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
 }
 
-/* ============================================================
-   QUEUE MESSAGES (Orders page)
-   ============================================================ */
-.queue-item {
-    font-family: var(--font-mono);
-    font-size: .82rem;
+    .status-badge.live {
+        background: var(--success-bg);
+        color: var(--success);
+    }
+
+    .status-badge.info {
+        background: var(--azure-light);
+        color: var(--azure-dark);
+    }
+
+    .status-badge.warn {
+        background: var(--warning-bg);
+        color: var(--warning);
+    }
+
+/* ???????????????????????????????????????????????????????????????
+   QUEUE CONSOLE
+??????????????????????????????????????????????????????????????? */
+.queue-console {
     background: #0d1117;
-    color: #e2e8f0;
-    border-radius: var(--radius-sm);
-    padding: .75rem 1rem;
-    margin-bottom: .5rem;
-    border-left: 3px solid var(--accent-green);
-    position: relative;
-    transition: var(--transition);
-    word-break: break-all;
+    border-radius: var(--r);
+    padding: 1rem;
+    max-height: 420px;
+    overflow-y: auto;
+    border: 1px solid #30363d;
+    font-family: var(--font-mono);
+}
+
+    .queue-console::-webkit-scrollbar {
+        width: 5px;
+    }
+
+    .queue-console::-webkit-scrollbar-track {
+        background: transparent;
+    }
+
+    .queue-console::-webkit-scrollbar-thumb {
+        background: #484f58;
+        border-radius: 3px;
+    }
+
+.queue-item {
+    font-size: .8rem;
+    color: #c9d1d9;
+    padding: .55rem .75rem;
+    margin-bottom: .35rem;
+    border-radius: var(--r-sm);
+    border-left: 3px solid #57e389;
+    background: rgba(255,255,255,.03);
+    word-break: break-word;
+    transition: background var(--ease);
 }
 
     .queue-item:hover {
-        background: #1a1f2e;
+        background: rgba(255,255,255,.07);
     }
 
-    .queue-item .msg-prefix {
-        color: var(--accent-green);
+    .queue-item .q-prefix {
+        color: #57e389;
         font-weight: bold;
     }
 
-    .queue-item .msg-time {
-        color: #718096;
+    .queue-item .q-meta {
+        color: #484f58;
         font-size: .72rem;
         display: block;
         margin-top: .25rem;
     }
 
-.queue-console {
-    background: #0d1117;
-    border-radius: var(--radius);
-    padding: 1rem;
-    max-height: 420px;
-    overflow-y: auto;
-    border: 1px solid #2d3748;
-}
-
-    .queue-console::-webkit-scrollbar {
-        width: 6px;
-    }
-
-    .queue-console::-webkit-scrollbar-track {
-        background: #1a1f2e;
-    }
-
-    .queue-console::-webkit-scrollbar-thumb {
-        background: #4a5568;
-        border-radius: 3px;
-    }
-
 .queue-empty {
-    color: #4a5568;
+    color: #484f58;
     text-align: center;
-    font-family: var(--font-mono);
-    padding: 2rem 0;
-    font-size: .85rem;
+    padding: 2.5rem 0;
+    font-size: .82rem;
 }
 
-/* ============================================================
-   PRODUCT GALLERY
-   ============================================================ */
-.gallery-img-wrap {
-    overflow: hidden;
-    border-radius: var(--radius) var(--radius) 0 0;
-    height: 220px;
-    background: var(--bg-page);
-}
-
-    .gallery-img-wrap img {
-        width: 100%;
-        height: 100%;
-        object-fit: cover;
-        transition: transform .4s ease;
-    }
-
-    .gallery-img-wrap:hover img {
-        transform: scale(1.06);
-    }
-
-/* ============================================================
+/* ???????????????????????????????????????????????????????????????
    FILE LIST
-   ============================================================ */
-.file-item {
+??????????????????????????????????????????????????????????????? */
+.file-row {
     display: flex;
     align-items: center;
     gap: .75rem;
-    padding: .875rem 1.25rem;
-    border-bottom: 1px solid var(--border-light);
-    transition: background .15s ease;
+    padding: .8rem 1.25rem;
+    border-bottom: 1px solid var(--border);
+    transition: background var(--ease);
 }
 
-    .file-item:last-child {
+    .file-row:last-child {
         border-bottom: none;
     }
 
-    .file-item:hover {
-        background: rgba(49,130,206,.04);
+    .file-row:hover {
+        background: var(--azure-light);
     }
 
-.file-icon {
-    font-size: 1.4rem;
-    flex-shrink: 0;
-}
-
-.file-name {
-    font-weight: 600;
-    font-size: .9rem;
-    flex-grow: 1;
-}
-
-.file-badge {
-    background: var(--bg-page);
-    border: 1px solid var(--border-light);
-    color: var(--text-muted);
-    font-size: .72rem;
-    font-weight: 700;
-    padding: .25em .6em;
-    border-radius: 20px;
-    text-transform: uppercase;
-    letter-spacing: .06em;
-}
-
-/* ============================================================
-   HERO / DASHBOARD HERO
-   ============================================================ */
-.dashboard-hero {
-    background: linear-gradient(135deg, var(--bg-dark) 0%, #2d3748 100%);
-    color: #fff;
-    border-radius: var(--radius);
-    padding: 3rem 2.5rem;
-    margin-bottom: 2rem;
-    position: relative;
-    overflow: hidden;
-    box-shadow: var(--shadow-lg);
-}
-
-    .dashboard-hero::after {
-        content: '';
-        position: absolute;
-        top: -60px;
-        right: -60px;
-        width: 200px;
-        height: 200px;
-        background: rgba(229,62,62,.15);
-        border-radius: 50%;
+    .file-row .file-icon {
+        font-size: 1.3rem;
+        flex-shrink: 0;
     }
 
-    .dashboard-hero::before {
-        content: '';
-        position: absolute;
-        bottom: -80px;
-        right: 120px;
-        width: 280px;
-        height: 280px;
-        background: rgba(49,130,206,.1);
-        border-radius: 50%;
+    .file-row .file-name {
+        font-size: .88rem;
+        font-weight: 600;
+        flex-grow: 1;
     }
 
-    .dashboard-hero h1 {
-        font-size: 2.2rem;
-        font-weight: 900;
-        letter-spacing: -1px;
-        position: relative;
-        z-index: 1;
-    }
-
-    .dashboard-hero p {
-        opacity: .75;
-        font-size: 1rem;
-        position: relative;
-        z-index: 1;
-    }
-
-/* ============================================================
-   HOLIDAY ALERT BANNER
-   ============================================================ */
-.holiday-banner {
-    background: linear-gradient(135deg, #d69e2e22, #d69e2e0a);
-    border: 1.5px solid #d69e2e55;
-    border-radius: var(--radius);
-    padding: 1rem 1.5rem;
-    margin-bottom: 1.5rem;
-    display: flex;
-    align-items: center;
-    gap: 1rem;
-}
-
-    .holiday-banner .holiday-icon {
-        font-size: 1.8rem;
-    }
-
-    .holiday-banner .holiday-title {
+    .file-row .file-tag {
+        background: var(--bg-page);
+        border: 1px solid var(--border);
+        font-size: .7rem;
         font-weight: 700;
-        color: #b7791f;
-        font-size: .95rem;
-    }
-
-    .holiday-banner .holiday-text {
         color: var(--text-muted);
-        font-size: .85rem;
-        margin: 0;
+        padding: .2em .55em;
+        border-radius: 20px;
+        text-transform: uppercase;
+        letter-spacing: .06em;
     }
 
-/* ============================================================
-   TOAST NOTIFICATIONS
-   ============================================================ */
-#toast-container {
-    position: fixed;
-    bottom: 1.5rem;
-    right: 1.5rem;
-    z-index: 9999;
-    display: flex;
-    flex-direction: column;
-    gap: .5rem;
-}
-
-.abc-toast {
-    background: var(--bg-dark);
-    color: #fff;
-    padding: .875rem 1.25rem;
-    border-radius: var(--radius-sm);
-    box-shadow: var(--shadow-lg);
+/* ???????????????????????????????????????????????????????????????
+   TEMP DATA ALERTS (Success / Error banners from TempData)
+??????????????????????????????????????????????????????????????? */
+.tdata-success {
+    background: var(--success-bg);
+    border: 1px solid #a3d9a5;
+    color: var(--success);
+    border-radius: var(--r-sm);
+    padding: .75rem 1rem;
+    margin-bottom: 1rem;
     font-size: .875rem;
     font-weight: 500;
     display: flex;
     align-items: center;
-    gap: .6rem;
-    min-width: 260px;
-    animation: slideInRight .25s ease;
-    border-left: 4px solid var(--accent-green);
+    gap: .5rem;
 }
 
-    .abc-toast.toast-error {
-        border-left-color: var(--accent-red);
-    }
-
-    .abc-toast.toast-info {
-        border-left-color: var(--accent-blue);
-    }
-
-/* ============================================================
-   SERVICE CARDS (Dashboard grid)
-   ============================================================ */
-.service-card {
-    border-radius: var(--radius) !important;
-    border: 1px solid var(--border-light) !important;
-    transition: transform .25s ease, box-shadow .25s ease;
-    cursor: pointer;
-    text-decoration: none;
-    color: inherit;
-    display: block;
+.tdata-error {
+    background: var(--danger-bg);
+    border: 1px solid #f5b7bb;
+    color: var(--danger);
+    border-radius: var(--r-sm);
+    padding: .75rem 1rem;
+    margin-bottom: 1rem;
+    font-size: .875rem;
+    font-weight: 500;
+    display: flex;
+    align-items: center;
+    gap: .5rem;
 }
 
-    .service-card:hover {
-        transform: translateY(-5px);
-        box-shadow: var(--shadow-lg) !important;
-        color: inherit;
-        text-decoration: none;
-    }
-
-    .service-card .service-icon {
-        font-size: 2.5rem;
-        margin-bottom: .75rem;
-        display: block;
-    }
-
-    .service-card h5 {
-        font-weight: 700;
-        margin-bottom: .5rem;
-    }
-
-    .service-card p {
-        color: var(--text-muted);
-        font-size: .875rem;
-        margin: 0;
-    }
-
-/* ============================================================
-   QUICK-ADD BUTTONS (Orders page)
-   ============================================================ */
+/* ???????????????????????????????????????????????????????????????
+   QUICK-ADD GRID (Orders page)
+??????????????????????????????????????????????????????????????? */
 .quick-add-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
-    gap: .5rem;
-    margin-top: 1rem;
+    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+    gap: .4rem;
+    margin-top: .75rem;
 }
 
 .quick-btn {
     background: var(--bg-page);
-    border: 1.5px solid var(--border-light);
-    border-radius: var(--radius-sm);
-    padding: .5rem .75rem;
-    font-size: .8rem;
+    border: 1px solid var(--border);
+    border-radius: var(--r-sm);
+    padding: .45rem .6rem;
+    font-size: .78rem;
     font-weight: 600;
     cursor: pointer;
-    transition: var(--transition);
+    transition: var(--ease);
     text-align: center;
     color: var(--text-primary);
 }
 
     .quick-btn:hover {
-        background: var(--bg-dark);
+        background: var(--azure-blue);
         color: #fff;
-        border-color: var(--bg-dark);
+        border-color: var(--azure-blue);
         transform: translateY(-1px);
     }
 
-    .quick-btn .product-emoji {
+    .quick-btn .q-emoji {
         display: block;
-        font-size: 1.4rem;
-        margin-bottom: 3px;
+        font-size: 1.3rem;
+        margin-bottom: 2px;
     }
 
-/* ============================================================
-   FOOTER
-   ============================================================ */
-footer.footer {
-    background: var(--bg-dark) !important;
-    color: rgba(255,255,255,.5) !important;
-    padding: 1.25rem 0;
-    border-top: none !important;
-    font-size: .82rem;
+/* ???????????????????????????????????????????????????????????????
+   TOAST CONTAINER
+??????????????????????????????????????????????????????????????? */
+#toast-container {
+    position: fixed;
+    bottom: 1.25rem;
+    right: 1.25rem;
+    z-index: 9999;
+    display: flex;
+    flex-direction: column;
+    gap: .4rem;
 }
 
-/* ============================================================
+.abc-toast {
+    background: var(--bg-nav);
+    color: #fff;
+    padding: .8rem 1.1rem;
+    border-radius: var(--r-sm);
+    box-shadow: var(--shadow-lg);
+    font-size: .85rem;
+    font-weight: 500;
+    display: flex;
+    align-items: center;
+    gap: .55rem;
+    min-width: 240px;
+    border-left: 4px solid #57e389;
+    animation: slideIn .22s ease;
+}
+
+    .abc-toast.toast-error {
+        border-left-color: #f47174;
+    }
+
+    .abc-toast.toast-info {
+        border-left-color: var(--azure-blue);
+    }
+
+/* ???????????????????????????????????????????????????????????????
+   FOOTER
+??????????????????????????????????????????????????????????????? */
+footer.footer {
+    background: var(--bg-nav) !important;
+    color: rgba(255,255,255,.45) !important;
+    padding: 1rem 0;
+    border-top: none !important;
+    font-size: .8rem;
+    margin-top: auto;
+}
+
+/* ???????????????????????????????????????????????????????????????
    ANIMATIONS
-   ============================================================ */
-@keyframes pulse-dot {
-    0%, 100% {
+??????????????????????????????????????????????????????????????? */
+@keyframes pulse-ring {
+    0%,100% {
         opacity: 1;
         transform: scale(1);
     }
 
     50% {
-        opacity: .4;
-        transform: scale(.8);
+        opacity: .5;
+        transform: scale(.85);
     }
 }
 
-@keyframes slideInRight {
+@keyframes slideIn {
     from {
         opacity: 0;
-        transform: translateX(30px);
+        transform: translateX(24px);
     }
 
     to {
@@ -722,10 +739,10 @@ footer.footer {
     }
 }
 
-@keyframes fadeInUp {
+@keyframes fadeUp {
     from {
         opacity: 0;
-        transform: translateY(20px);
+        transform: translateY(16px);
     }
 
     to {
@@ -734,72 +751,46 @@ footer.footer {
     }
 }
 
-@keyframes countUp {
-    from {
-        opacity: 0;
-        transform: translateY(10px);
-    }
-
-    to {
-        opacity: 1;
-        transform: translateY(0);
-    }
+.fade-up {
+    animation: fadeUp .4s ease both;
 }
 
-.animate-fade-up {
-    animation: fadeInUp .5s ease both;
+.fade-up-1 {
+    animation: fadeUp .4s .08s ease both;
 }
 
-.animate-fade-up-delay-1 {
-    animation: fadeInUp .5s .1s ease both;
+.fade-up-2 {
+    animation: fadeUp .4s .16s ease both;
 }
 
-.animate-fade-up-delay-2 {
-    animation: fadeInUp .5s .2s ease both;
+.fade-up-3 {
+    animation: fadeUp .4s .24s ease both;
 }
 
-.animate-fade-up-delay-3 {
-    animation: fadeInUp .5s .3s ease both;
-}
-
-/* ============================================================
-   RESPONSIVE TWEAKS
-   ============================================================ */
+/* ???????????????????????????????????????????????????????????????
+   RESPONSIVE
+??????????????????????????????????????????????????????????????? */
 @media (max-width: 767px) {
     .dashboard-hero {
-        padding: 2rem 1.5rem;
+        padding: 1.75rem 1.25rem;
     }
 
         .dashboard-hero h1 {
-            font-size: 1.6rem;
+            font-size: 1.5rem;
         }
 
-    .stat-card .stat-number {
-        font-size: 1.8rem;
+    .stat-number {
+        font-size: 1.9rem;
     }
 
     .section-header {
         flex-direction: column;
         align-items: flex-start;
-        gap: .75rem;
+        gap: .6rem;
     }
 }
 
-/* ============================================================
-   UTILITY OVERRIDES
-   ============================================================ */
+/* Bootstrap overrides */
 .text-muted {
     color: var(--text-muted) !important;
-}
-
-.shadow-sm {
-    box-shadow: var(--shadow-sm) !important;
-}
-
-.rounded {
-    border-radius: var(--radius) !important;
-}
-
-.form-floating > .form-control::placeholder {
-    color: var(--text-muted);
 }

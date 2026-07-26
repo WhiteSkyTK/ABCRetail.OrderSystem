@@ -1,3 +1,4 @@
+// Program.cs
 using ABCRetail.OrderSystem.Services;
 using ABCRetail.OrderSystem.Interfaces;
 
@@ -6,17 +7,14 @@ var builder = WebApplication.CreateBuilder(args);
 // Add services to the container.
 builder.Services.AddControllersWithViews();
 
-// 1. Retrieve the connection string securely
-<<<<<<< Updated upstream
-// Use colon syntax to safely fetch the nested configuration
+// Retrieve the connection string — throws a clear error immediately if missing
 var connectionString = builder.Configuration["AzureStorage:ConnectionString"]
-    ?? throw new InvalidOperationException("AzureStorage:ConnectionString is not configured in appsettings.json.");
-=======
-var connectionString = builder.Configuration.GetSection("AzureStorage")["ConnectionString"];
->>>>>>> Stashed changes
+    ?? throw new InvalidOperationException(
+        "AzureStorage:ConnectionString is not configured in appsettings.json.");
 
-// 2. Register the Storage Services as Singletons 
-// (Singletons are preferred for Azure clients to prevent socket exhaustion)
+// Register all four Azure Storage services as Singletons.
+// Singletons are the correct lifetime here — Azure SDK clients are thread-safe
+// and reusing one instance prevents socket exhaustion under load.
 builder.Services.AddSingleton<ITableStorageService>(new TableStorageService(connectionString));
 builder.Services.AddSingleton<IBlobStorageService>(new BlobStorageService(connectionString));
 builder.Services.AddSingleton<IQueueStorageService>(new QueueStorageService(connectionString));
@@ -28,21 +26,17 @@ var app = builder.Build();
 if (!app.Environment.IsDevelopment())
 {
     app.UseExceptionHandler("/Home/Error");
-    // The default HSTS value is 30 days. You may want to change this for production scenarios, see https://aka.ms/aspnetcore-hsts.
     app.UseHsts();
 }
 
 app.UseHttpsRedirection();
 app.UseRouting();
-
 app.UseAuthorization();
-
 app.MapStaticAssets();
 
 app.MapControllerRoute(
     name: "default",
     pattern: "{controller=Home}/{action=Index}/{id?}")
     .WithStaticAssets();
-
 
 app.Run();

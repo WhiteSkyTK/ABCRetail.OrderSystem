@@ -5,5 +5,6 @@ namespace ABCRetail.OrderSystem.Interfaces
     {
         Task SendMessageAsync(string message);
         Task<List<string>> ReceiveMessagesAsync();
+        Task<string?> DequeueNextMessageAsync();
     }
 }

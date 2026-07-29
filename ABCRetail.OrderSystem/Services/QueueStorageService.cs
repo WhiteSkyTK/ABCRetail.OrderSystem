@@ -42,5 +42,19 @@ namespace ABCRetail.OrderSystem.Services
 
             await _queueClient.SendMessageAsync(base64Message);
         }
+
+        public async Task<string?> DequeueNextMessageAsync()
+        {
+            // ReceiveMessages (not Peek) returns the message WITH its ID and popReceipt
+            // so we can permanently delete it after reading
+            var response = await _queueClient.ReceiveMessagesAsync(maxMessages: 1);
+            if (response.Value.Length == 0) return null;
+
+            var msg = response.Value[0];
+            var plainText = Encoding.UTF8.GetString(Convert.FromBase64String(msg.MessageText));
+
+            await _queueClient.DeleteMessageAsync(msg.MessageId, msg.PopReceipt);
+            return plainText;
+        }
     }
 }

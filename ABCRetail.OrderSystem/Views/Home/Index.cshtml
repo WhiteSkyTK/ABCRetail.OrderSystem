@@ -319,12 +319,13 @@
                 else
                 {
                     <div class="row g-2">
-                        @foreach (var url in Model.RecentImages)
+                        @foreach (var img in Model.RecentImages)
                         {
                             <div class="col-4">
-                                <img src="@url"
-                                     alt="Product"
-                                     style="width:100%;height:80px;object-fit:cover;border-radius:6px;border:1px solid var(--border)" />
+                                <img src="@img.SasUrl"
+                                     alt="@img.Name"
+                                     style="width:100%;height:80px;object-fit:cover;
+                            border-radius:6px;border:1px solid var(--border)" />
                             </div>
                         }
                     </div>

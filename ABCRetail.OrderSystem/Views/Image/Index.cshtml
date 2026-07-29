@@ -1,41 +1,69 @@
-﻿@model IEnumerable<string>
-
+﻿@model IEnumerable<ABCRetail.OrderSystem.Models.ProductImage>
 @{
     ViewData["Title"] = "Product Gallery";
 }
 
-<div class="d-flex justify-content-between align-items-center mb-4 animate__animated animate__fadeInDown">
+<div class="section-header fade-up">
     <div>
-        <h2 class="fw-bold">Product Media</h2>
-        <p class="text-muted">Images served directly from Azure Blob Storage.</p>
+        <h2><i class="bi bi-image me-2" style="color:var(--azure-blue)"></i>Product Gallery</h2>
+        <p>Images stored in Azure Blob Storage — @Model.Count() file(s)</p>
     </div>
-    <a asp-action="Upload" class="btn btn-primary shadow-sm animate__animated animate__pulse animate__infinite">
-        + Upload New Image
-    </a>
+    @if (User.IsInRole("Admin"))
+    {
+        <a asp-action="Upload" class="btn btn-primary">
+            <i class="bi bi-cloud-upload me-1"></i>Upload Image
+        </a>
+    }
 </div>
 
-<div class="row row-cols-1 row-cols-md-3 g-4">
-    @if (!Model.Any())
-    {
-        <div class="col-12 text-center py-5 text-muted animate__animated animate__fadeIn">
-            <p>No product images found. Click the upload button to add some!</p>
-        </div>
-    }
-    else
-    {
-        foreach (var url in Model)
+@if (!Model.Any())
+{
+    <div class="card text-center py-5 text-muted">
+        <i class="bi bi-images" style="font-size:3rem;opacity:.3"></i>
+        <p class="mt-3">No product images yet.</p>
+        @if (User.IsInRole("Admin"))
+        {
+            <a asp-action="Upload" class="btn btn-primary btn-sm">Upload your first image</a>
+        }
+    </div>
+}
+else
+{
+    <div class="row row-cols-1 row-cols-md-3 g-3">
+        @foreach (var img in Model)
         {
             <div class="col" data-aos="fade-up">
-                <div class="card h-100 border-0 shadow-sm">
-                    <!-- The image source points directly to the Azure Blob URL -->
-                    <img src="@url" class="card-img-top" alt="Product Image" style="object-fit: cover; height: 250px;">
-                    <div class="card-footer bg-white border-top-0 text-center pb-3">
-                        <small class="text-muted text-truncate d-block">
-                            @url.Split('/').Last() <!-- Extracts just the filename from the URL -->
-                        </small>
+                <div class="card h-100">
+                    <div class="gallery-img-wrap">
+                        <img src="@img.SasUrl" alt="@img.Name" />
+                    </div>
+                    <div class="card-body py-2 px-3">
+                        <p class="mb-2 fw-semibold text-truncate"
+                           style="font-size:.82rem" title="@img.Name">
+                            <i class="bi bi-file-image me-1 text-muted"></i>@img.Name
+                        </p>
+                        <div class="d-flex gap-2">
+                            <!-- Download — available to all users -->
+                            <a asp-action="Download" asp-route-fileName="@img.Name"
+                               class="btn btn-sm btn-outline-secondary flex-grow-1">
+                                <i class="bi bi-download me-1"></i>Download
+                            </a>
+                            <!-- Delete — Admin only -->
+                            @if (User.IsInRole("Admin"))
+                            {
+                                <form asp-action="Delete" method="post" class="d-inline"
+                                      onsubmit="return confirm('Delete @img.Name?')">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="fileName" value="@img.Name" />
+                                    <button type="submit" class="btn btn-sm btn-outline-danger">
+                                        <i class="bi bi-trash"></i>
+                                    </button>
+                                </form>
+                            }
+                        </div>
                     </div>
                 </div>
             </div>
         }
-    }
-</div>
+    </div>
+}

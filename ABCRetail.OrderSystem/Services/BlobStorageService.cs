@@ -1,7 +1,8 @@
 ﻿// Services/BlobStorageService.cs
+using ABCRetail.OrderSystem.Interfaces;
+using ABCRetail.OrderSystem.Models;
 using Azure.Storage.Blobs;
 using Azure.Storage.Blobs.Models;
-using ABCRetail.OrderSystem.Interfaces;
 
 namespace ABCRetail.OrderSystem.Services
 {
@@ -25,20 +26,23 @@ namespace ABCRetail.OrderSystem.Services
             await blobClient.DeleteIfExistsAsync();
         }
 
-        public async Task<List<string>> GetAllImagesAsync()
+        public async Task<List<ProductImage>> GetAllImagesAsync()
         {
-            var imageUrls = new List<string>();
-            var blobs = _containerClient.GetBlobsAsync();
-            await foreach (var blob in blobs)
+            var images = new List<ProductImage>();
+            await foreach (var blob in _containerClient.GetBlobsAsync())
             {
                 var blobClient = _containerClient.GetBlobClient(blob.Name);
-                // Generate a SAS URL valid for 1 hour
                 var sasUri = blobClient.GenerateSasUri(
                     Azure.Storage.Sas.BlobSasPermissions.Read,
                     DateTimeOffset.UtcNow.AddHours(1));
-                imageUrls.Add(sasUri.ToString());
+
+                images.Add(new ProductImage
+                {
+                    Name = blob.Name,
+                    SasUrl = sasUri.ToString()
+                });
             }
-            return imageUrls;
+            return images;
         }
 
         public async Task<string> UploadImageAsync(Stream fileStream, string fileName)

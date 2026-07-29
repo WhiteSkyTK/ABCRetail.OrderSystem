@@ -1,4 +1,5 @@
 ﻿using ABCRetail.OrderSystem.Interfaces;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace ABCRetail.OrderSystem.Controllers
@@ -6,44 +7,89 @@ namespace ABCRetail.OrderSystem.Controllers
     public class LogController : Controller
     {
         private readonly IFileStorageService _fileStorageService;
+        private readonly ILogger<LogController> _logger;
 
-        public LogController(IFileStorageService fileStorageService)
+        public LogController(IFileStorageService fileStorageService,
+                             ILogger<LogController> logger)
         {
             _fileStorageService = fileStorageService;
+            _logger = logger;
         }
 
-        // GET: /Log
         public async Task<IActionResult> Index()
         {
-            // Retrieves the list of log file names from the Azure File Share
-            var logs = await _fileStorageService.ListLogsAsync();
-            return View(logs);
+            try
+            {
+                var logs = await _fileStorageService.ListLogsAsync();
+                return View(logs);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error loading logs.");
+                TempData["Error"] = "Could not load log files from Azure.";
+                return View(new List<string>());
+            }
         }
 
-        // GET: /Log/Upload
-        public IActionResult Upload()
-        {
-            return View();
-        }
+        [Authorize(Roles = "Admin")]
+        public IActionResult Upload() => View();
 
-        // POST: /Log/Upload
         [HttpPost]
-        [ValidateAntiForgeryToken] // Security: Prevents CSRF attacks
+        [ValidateAntiForgeryToken]
+        [Authorize(Roles = "Admin")]
         public async Task<IActionResult> Upload(IFormFile file)
         {
             if (file == null || file.Length == 0)
             {
-                ModelState.AddModelError("", "Please select a valid log file to upload.");
+                ModelState.AddModelError("", "Please select a valid log file.");
                 return View();
             }
-
-            // Open the file stream and upload it to the File Share directory
-            using (var stream = file.OpenReadStream())
+            try
             {
+                using var stream = file.OpenReadStream();
                 await _fileStorageService.UploadLogAsync(stream, file.FileName);
+                TempData["Success"] = $"{file.FileName} uploaded successfully.";
+                return RedirectToAction(nameof(Index));
             }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error uploading log {FileName}.", file.FileName);
+                ModelState.AddModelError("", "Upload failed. Please try again.");
+                return View();
+            }
+        }
 
-            // Redirect back to the log directory view
+        public async Task<IActionResult> Download(string fileName)
+        {
+            if (string.IsNullOrEmpty(fileName)) return NotFound();
+            try
+            {
+                var stream = await _fileStorageService.DownloadLogAsync(fileName);
+                return File(stream, "application/octet-stream", fileName);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error downloading log {FileName}.", fileName);
+                TempData["Error"] = "Could not download the log file.";
+                return RedirectToAction(nameof(Index));
+            }
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        [Authorize(Roles = "Admin")]
+        public async Task<IActionResult> Delete(string fileName)
+        {
+            try
+            {
+                await _fileStorageService.DeleteLogAsync(fileName);
+                TempData["Success"] = $"{fileName} deleted.";
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error deleting log {FileName}.", fileName);
+                TempData["Error"] = "Could not delete the log file.";
+            }
             return RedirectToAction(nameof(Index));
         }
     }

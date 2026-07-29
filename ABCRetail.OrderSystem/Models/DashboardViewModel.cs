@@ -15,7 +15,7 @@ namespace ABCRetail.OrderSystem.Models
 
         // --- Recent records (shown in preview tables / lists) ---
         public List<CustomerProfile> RecentCustomers { get; set; } = new();
-        public List<string> RecentImages { get; set; } = new();
+        public List<ProductImage> RecentImages { get; set; } = new();
         public List<string> RecentMessages { get; set; } = new();
         public List<string> RecentLogs { get; set; } = new();
 

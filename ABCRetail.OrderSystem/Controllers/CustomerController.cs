@@ -2,6 +2,7 @@
 using ABCRetail.OrderSystem.Interfaces;
 using ABCRetail.OrderSystem.Models;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Authorization;
 
 namespace ABCRetail.OrderSystem.Controllers
 {
@@ -35,11 +36,13 @@ namespace ABCRetail.OrderSystem.Controllers
         }
 
         // GET: /Customer/Create
+        [Authorize(Roles = "Admin")]
         public IActionResult Create() => View();
 
         // POST: /Customer/Create
         [HttpPost]
         [ValidateAntiForgeryToken]
+        [Authorize(Roles = "Admin")]   // ← add this line
         public async Task<IActionResult> Create(CustomerProfile customer)
         {
             // ── Key fix: ITableEntity fields (RowKey, PartitionKey, ETag, Timestamp)
@@ -87,6 +90,60 @@ namespace ABCRetail.OrderSystem.Controllers
 
                 return View(customer);
             }
+        }
+
+        // GET: /Customer/Edit/{id}
+        [Authorize(Roles = "Admin")]
+        public async Task<IActionResult> Edit(string id)
+        {
+            if (string.IsNullOrEmpty(id)) return NotFound();
+            var customer = await _tableStorageService.GetCustomerAsync("RetailCustomer", id);
+            if (customer == null) return NotFound();
+            return View(customer);
+        }
+
+        // POST: /Customer/Edit
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        [Authorize(Roles = "Admin")]
+        public async Task<IActionResult> Edit(CustomerProfile customer)
+        {
+            ModelState.Remove(nameof(CustomerProfile.ETag));
+            ModelState.Remove(nameof(CustomerProfile.Timestamp));
+
+            if (!ModelState.IsValid) return View(customer);
+
+            try
+            {
+                await _tableStorageService.UpdateCustomerAsync(customer);
+                TempData["Success"] = $"{customer.FirstName} {customer.LastName} updated.";
+                return RedirectToAction(nameof(Index));
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error updating customer {RowKey}.", customer.RowKey);
+                ModelState.AddModelError(string.Empty, "Could not update the customer. Please try again.");
+                return View(customer);
+            }
+        }
+
+        // POST: /Customer/Delete/{id}
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        [Authorize(Roles = "Admin")]
+        public async Task<IActionResult> Delete(string id)
+        {
+            try
+            {
+                await _tableStorageService.DeleteCustomerAsync("RetailCustomer", id);
+                TempData["Success"] = "Customer deleted successfully.";
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error deleting customer {RowKey}.", id);
+                TempData["Error"] = "Could not delete the customer.";
+            }
+            return RedirectToAction(nameof(Index));
         }
     }
 }

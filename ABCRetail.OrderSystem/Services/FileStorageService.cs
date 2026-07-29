@@ -41,5 +41,18 @@ namespace ABCRetail.OrderSystem.Services
             await fileClient.CreateAsync(fileStream.Length);
             await fileClient.UploadRangeAsync(new Azure.HttpRange(0, fileStream.Length), fileStream);
         }
+
+        public async Task DeleteLogAsync(string fileName)
+        {
+            var fileClient = _shareClient.GetRootDirectoryClient().GetFileClient(fileName);
+            await fileClient.DeleteIfExistsAsync();
+        }
+
+        public async Task<Stream> DownloadLogAsync(string fileName)
+        {
+            var fileClient = _shareClient.GetRootDirectoryClient().GetFileClient(fileName);
+            var response = await fileClient.DownloadAsync();
+            return response.Value.Content;
+        }
     }
 }

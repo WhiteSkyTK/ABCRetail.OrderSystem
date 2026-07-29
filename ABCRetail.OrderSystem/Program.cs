@@ -7,6 +7,16 @@ var builder = WebApplication.CreateBuilder(args);
 // Add services to the container.
 builder.Services.AddControllersWithViews();
 
+// Cookie authentication — WIP: swap hardcoded users for Azure Table lookup later
+builder.Services.AddAuthentication("CookieAuth")
+    .AddCookie("CookieAuth", options =>
+    {
+        options.LoginPath = "/Account/Login";
+        options.AccessDeniedPath = "/Account/AccessDenied";
+        options.ExpireTimeSpan = TimeSpan.FromHours(8);
+    });
+builder.Services.AddAuthorization();
+
 // Retrieve the connection string — throws a clear error immediately if missing
 var connectionString = builder.Configuration["AzureStorage:ConnectionString"]
     ?? throw new InvalidOperationException(
@@ -31,7 +41,8 @@ if (!app.Environment.IsDevelopment())
 
 app.UseHttpsRedirection();
 app.UseRouting();
-app.UseAuthorization();
+app.UseAuthentication(); // reads the cookie first
+app.UseAuthorization();  // then checks if the user is allowed 
 app.MapStaticAssets();
 
 app.MapControllerRoute(

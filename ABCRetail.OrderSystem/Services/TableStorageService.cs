@@ -39,5 +39,24 @@ namespace ABCRetail.OrderSystem.Services
 
             return customers;
         }
+
+        public async Task<CustomerProfile?> GetCustomerAsync(string partitionKey, string rowKey)
+        {
+            try
+            {
+                var response = await _tableClient.GetEntityAsync<CustomerProfile>(partitionKey, rowKey);
+                return response.Value;
+            }
+            catch (Azure.RequestFailedException)
+            {
+                return null;
+            }
+        }
+
+        public async Task UpdateCustomerAsync(CustomerProfile customer)
+        {
+            // ETag.All = update regardless of concurrent edits (fine for this project)
+            await _tableClient.UpdateEntityAsync(customer, Azure.ETag.All, TableUpdateMode.Replace);
+        }
     }
 }

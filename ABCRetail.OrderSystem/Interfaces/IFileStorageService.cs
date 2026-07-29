@@ -5,5 +5,7 @@ namespace ABCRetail.OrderSystem.Interfaces
     {
         Task UploadLogAsync(Stream fileStream, string fileName);
         Task<List<string>> ListLogsAsync();
+        Task DeleteLogAsync(string fileName);
+        Task<Stream> DownloadLogAsync(string fileName);
     }
 }

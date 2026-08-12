@@ -1,8 +1,7 @@
-﻿// Services/BlobStorageService.cs
+﻿using Azure.Storage.Blobs;
+using Azure.Storage.Blobs.Models;
 using ABCRetail.OrderSystem.Interfaces;
 using ABCRetail.OrderSystem.Models;
-using Azure.Storage.Blobs;
-using Azure.Storage.Blobs.Models;
 
 namespace ABCRetail.OrderSystem.Services
 {
@@ -14,16 +13,14 @@ namespace ABCRetail.OrderSystem.Services
         {
             var serviceClient = new BlobServiceClient(connectionString);
             _containerClient = serviceClient.GetBlobContainerClient("product-images");
-            // PublicAccessType.None is required because your Azure storage account
-            // has public access disabled at the account level.
-            // Images are still accessible in your app via the SDK using your account key.
             _containerClient.CreateIfNotExists(PublicAccessType.None);
         }
 
-        public async Task DeleteImageAsync(string blobName)
+        public async Task<string> UploadImageAsync(Stream fileStream, string fileName)
         {
-            var blobClient = _containerClient.GetBlobClient(blobName);
-            await blobClient.DeleteIfExistsAsync();
+            var blobClient = _containerClient.GetBlobClient(fileName);
+            await blobClient.UploadAsync(fileStream, overwrite: true);
+            return blobClient.Uri.ToString();
         }
 
         public async Task<List<ProductImage>> GetAllImagesAsync()
@@ -35,21 +32,25 @@ namespace ABCRetail.OrderSystem.Services
                 var sasUri = blobClient.GenerateSasUri(
                     Azure.Storage.Sas.BlobSasPermissions.Read,
                     DateTimeOffset.UtcNow.AddHours(1));
-
-                images.Add(new ProductImage
-                {
-                    Name = blob.Name,
-                    SasUrl = sasUri.ToString()
-                });
+                images.Add(new ProductImage { Name = blob.Name, SasUrl = sasUri.ToString() });
             }
             return images;
         }
 
-        public async Task<string> UploadImageAsync(Stream fileStream, string fileName)
+        public async Task DeleteImageAsync(string blobName)
         {
-            var blobClient = _containerClient.GetBlobClient(fileName);
-            await blobClient.UploadAsync(fileStream, overwrite: true);
-            return blobClient.Uri.ToString();
+            await _containerClient.GetBlobClient(blobName).DeleteIfExistsAsync();
+        }
+
+        // Used by ProductService to get a SAS URL for a specific blob by name
+        public string GetSasUrl(string blobName)
+        {
+            var blobClient = _containerClient.GetBlobClient(blobName);
+            return blobClient.ExistsAsync().Result.Value
+                ? blobClient.GenerateSasUri(
+                    Azure.Storage.Sas.BlobSasPermissions.Read,
+                    DateTimeOffset.UtcNow.AddHours(2)).ToString()
+                : string.Empty;
         }
     }
 }

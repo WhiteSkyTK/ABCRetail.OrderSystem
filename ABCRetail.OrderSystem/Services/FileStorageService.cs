@@ -1,6 +1,6 @@
-﻿// Services/FileStorageService.css
-using Azure.Storage.Files.Shares;
+﻿using Azure.Storage.Files.Shares;
 using ABCRetail.OrderSystem.Interfaces;
+using System.Text;
 
 namespace ABCRetail.OrderSystem.Services
 {
@@ -14,32 +14,21 @@ namespace ABCRetail.OrderSystem.Services
             _shareClient.CreateIfNotExists();
         }
 
-        public async Task<List<string>> ListLogsAsync()
-        {
-            var logFiles = new List<string>();
-            var directoryClient = _shareClient.GetRootDirectoryClient();
-
-            var filesAndDirectories = directoryClient.GetFilesAndDirectoriesAsync();
-
-            await foreach (var item in filesAndDirectories)
-            {
-                if (!item.IsDirectory)
-                {
-                    logFiles.Add(item.Name);
-                }
-            }
-
-            return logFiles;
-        }
-
         public async Task UploadLogAsync(Stream fileStream, string fileName)
         {
-            var directoryClient = _shareClient.GetRootDirectoryClient();
-            var fileClient = directoryClient.GetFileClient(fileName);
-
-            // Create the file first with the expected size, then upload the stream
+            var dir = _shareClient.GetRootDirectoryClient();
+            var fileClient = dir.GetFileClient(fileName);
             await fileClient.CreateAsync(fileStream.Length);
             await fileClient.UploadRangeAsync(new Azure.HttpRange(0, fileStream.Length), fileStream);
+        }
+
+        public async Task<List<string>> ListLogsAsync()
+        {
+            var logs = new List<string>();
+            var dir = _shareClient.GetRootDirectoryClient();
+            await foreach (var item in dir.GetFilesAndDirectoriesAsync())
+                if (!item.IsDirectory) logs.Add(item.Name);
+            return logs;
         }
 
         public async Task DeleteLogAsync(string fileName)
@@ -53,6 +42,33 @@ namespace ABCRetail.OrderSystem.Services
             var fileClient = _shareClient.GetRootDirectoryClient().GetFileClient(fileName);
             var response = await fileClient.DownloadAsync();
             return response.Value.Content;
+        }
+
+        // Called by FunctionBridgeService for automatic background logging
+        public async Task AppendLogAsync(string category, string message)
+        {
+            var dir = _shareClient.GetRootDirectoryClient();
+            string name = $"log_{DateTime.UtcNow:yyyy-MM-dd}.txt";
+            var fileClient = dir.GetFileClient(name);
+            string line = $"[{DateTime.UtcNow:yyyy-MM-dd HH:mm:ss UTC}] [{category}] {message}\n";
+            byte[] bytes = Encoding.UTF8.GetBytes(line);
+
+            if (!await fileClient.ExistsAsync())
+            {
+                using var ms = new MemoryStream(bytes);
+                await fileClient.CreateAsync(ms.Length);
+                await fileClient.UploadRangeAsync(new Azure.HttpRange(0, ms.Length), ms);
+            }
+            else
+            {
+                var download = await fileClient.DownloadAsync();
+                using var rdr = new StreamReader(download.Value.Content);
+                string exist = await rdr.ReadToEndAsync();
+                byte[] all = Encoding.UTF8.GetBytes(exist + line);
+                using var ns = new MemoryStream(all);
+                await fileClient.CreateAsync(ns.Length);
+                await fileClient.UploadRangeAsync(new Azure.HttpRange(0, ns.Length), ns);
+            }
         }
     }
 }

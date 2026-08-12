@@ -10,13 +10,14 @@ namespace ABCRetail.OrderSystem.Controllers
     {
         private readonly ITableStorageService _tableStorageService;
         private readonly ILogger<CustomerController> _logger;
+        private readonly IFunctionBridgeService _functions;
 
-        public CustomerController(
-            ITableStorageService tableStorageService,
-            ILogger<CustomerController> logger)
+        public CustomerController(ITableStorageService ts, ILogger<CustomerController> logger,
+                          IFunctionBridgeService functions)
         {
-            _tableStorageService = tableStorageService;
+            _tableStorageService = ts;
             _logger = logger;
+            _functions = functions;
         }
 
         // GET: /Customer
@@ -67,6 +68,10 @@ namespace ABCRetail.OrderSystem.Controllers
                 customer.PartitionKey = "RetailCustomer";
 
                 await _tableStorageService.AddCustomerAsync(customer);
+                await _functions.StoreCustomerAsync(
+                customer.FirstName, customer.LastName, customer.Email, customer.PhoneNumber);
+                await _functions.ArchiveLogAsync("CUSTOMER",
+                    $"New customer added: {customer.FirstName} {customer.LastName} ({customer.Email})");
 
                 _logger.LogInformation(
                     "Customer {FirstName} {LastName} ({Email}) saved to Azure Tables.",
@@ -145,5 +150,7 @@ namespace ABCRetail.OrderSystem.Controllers
             }
             return RedirectToAction(nameof(Index));
         }
+
+        
     }
 }

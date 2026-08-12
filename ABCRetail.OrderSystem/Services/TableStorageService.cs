@@ -1,5 +1,4 @@
-﻿// Services/TableStorageService.cs
-using Azure.Data.Tables;
+﻿using Azure.Data.Tables;
 using ABCRetail.OrderSystem.Interfaces;
 using ABCRetail.OrderSystem.Models;
 
@@ -11,12 +10,12 @@ namespace ABCRetail.OrderSystem.Services
 
         public TableStorageService(string connectionString)
         {
-            // Initialize the client and ensure the table exists
             var serviceClient = new TableServiceClient(connectionString);
             _tableClient = serviceClient.GetTableClient("CustomerProfiles");
             _tableClient.CreateIfNotExists();
         }
 
+        // Writes directly to Azure Table Storage — no function call here
         public async Task AddCustomerAsync(CustomerProfile customer)
         {
             await _tableClient.AddEntityAsync(customer);
@@ -30,13 +29,8 @@ namespace ABCRetail.OrderSystem.Services
         public async Task<List<CustomerProfile>> GetAllCustomersAsync()
         {
             var customers = new List<CustomerProfile>();
-            var queryResults = _tableClient.QueryAsync<CustomerProfile>();
-
-            await foreach (var customer in queryResults)
-            {
+            await foreach (var customer in _tableClient.QueryAsync<CustomerProfile>())
                 customers.Add(customer);
-            }
-
             return customers;
         }
 
@@ -55,7 +49,6 @@ namespace ABCRetail.OrderSystem.Services
 
         public async Task UpdateCustomerAsync(CustomerProfile customer)
         {
-            // ETag.All = update regardless of concurrent edits (fine for this project)
             await _tableClient.UpdateEntityAsync(customer, Azure.ETag.All, TableUpdateMode.Replace);
         }
     }

@@ -17,18 +17,21 @@ builder.Services.AddAuthentication("CookieAuth")
     });
 builder.Services.AddAuthorization();
 
-// Retrieve the connection string — throws a clear error immediately if missing
-var connectionString = builder.Configuration["AzureStorage:ConnectionString"]
-    ?? throw new InvalidOperationException(
-        "AzureStorage:ConnectionString is not configured in appsettings.json.");
+// Retrieve the connection string securely
+var connectionString = builder.Configuration.GetSection("AzureStorage")["ConnectionString"];
 
-// Register all four Azure Storage services as Singletons.
-// Singletons are the correct lifetime here — Azure SDK clients are thread-safe
-// and reusing one instance prevents socket exhaustion under load.
+// Add HttpClient for the whole application
+builder.Services.AddHttpClient();
+
+// Register the Storage Services so they can pull HttpClient automatically
 builder.Services.AddSingleton<ITableStorageService>(new TableStorageService(connectionString));
 builder.Services.AddSingleton<IBlobStorageService>(new BlobStorageService(connectionString));
 builder.Services.AddSingleton<IQueueStorageService>(new QueueStorageService(connectionString));
 builder.Services.AddSingleton<IFileStorageService>(new FileStorageService(connectionString));
+builder.Services.AddSingleton<IProductService>(new ProductService(connectionString));
+builder.Services.AddSingleton<IOrderService>(new OrderService(connectionString));
+builder.Services.AddHttpClient("FunctionBridge");
+builder.Services.AddScoped<IFunctionBridgeService, FunctionBridgeService>();
 
 var app = builder.Build();
 

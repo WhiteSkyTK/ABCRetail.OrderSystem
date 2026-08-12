@@ -8,12 +8,14 @@ namespace ABCRetail.OrderSystem.Controllers
     {
         private readonly IQueueStorageService _queueService;
         private readonly ILogger<OrderController> _logger;
+        private readonly IFunctionBridgeService _functions;
 
-        public OrderController(IQueueStorageService queueService,
-                               ILogger<OrderController> logger)
+        public OrderController(IQueueStorageService qs, ILogger<OrderController> logger,
+                      IFunctionBridgeService functions)
         {
-            _queueService = queueService;
+            _queueService = qs;
             _logger = logger;
+            _functions = functions;
         }
 
         public async Task<IActionResult> Index()
@@ -43,6 +45,10 @@ namespace ABCRetail.OrderSystem.Controllers
             try
             {
                 await _queueService.SendMessageAsync(message);
+                string orderId = Guid.NewGuid().ToString()[..8].ToUpper();
+                await _functions.ProcessOrderAsync(orderId, "customer@abcretail.co.za", 0, message);
+                await _functions.ArchiveLogAsync("ORDER",
+                    $"Order message queued. ID: {orderId} | Message: {message[..Math.Min(message.Length, 80)]}");
                 TempData["Success"] = "Message added to the queue.";
             }
             catch (Exception ex)

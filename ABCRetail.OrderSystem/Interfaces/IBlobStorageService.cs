@@ -8,5 +8,6 @@ namespace ABCRetail.OrderSystem.Interfaces
         Task<string> UploadImageAsync(Stream fileStream, string fileName);
         Task<List<ProductImage>> GetAllImagesAsync();   // ← was List<string>
         Task DeleteImageAsync(string blobName);
+        string GetSasUrl(string blobName);
     }
 }

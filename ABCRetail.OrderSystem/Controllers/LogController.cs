@@ -8,12 +8,14 @@ namespace ABCRetail.OrderSystem.Controllers
     {
         private readonly IFileStorageService _fileStorageService;
         private readonly ILogger<LogController> _logger;
+        private readonly IFunctionBridgeService _functions;
 
-        public LogController(IFileStorageService fileStorageService,
-                             ILogger<LogController> logger)
+        public LogController(IFileStorageService fs, ILogger<LogController> logger,
+                     IFunctionBridgeService functions)
         {
-            _fileStorageService = fileStorageService;
+            _fileStorageService = fs;
             _logger = logger;
+            _functions = functions;
         }
 
         public async Task<IActionResult> Index()
@@ -48,6 +50,9 @@ namespace ABCRetail.OrderSystem.Controllers
             {
                 using var stream = file.OpenReadStream();
                 await _fileStorageService.UploadLogAsync(stream, file.FileName);
+                // In Upload POST, after UploadLogAsync succeeds:
+                await _functions.ArchiveLogAsync("LOG_UPLOAD",
+                    $"Log file uploaded by admin: {file.FileName} ({file.Length / 1024} KB)");
                 TempData["Success"] = $"{file.FileName} uploaded successfully.";
                 return RedirectToAction(nameof(Index));
             }

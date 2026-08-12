@@ -9,12 +9,14 @@ namespace ABCRetail.OrderSystem.Controllers
     {
         private readonly IBlobStorageService _blobStorageService;
         private readonly ILogger<ImageController> _logger;
+        private readonly IFunctionBridgeService _functions;
 
-        public ImageController(IBlobStorageService blobStorageService,
-                               ILogger<ImageController> logger)
+        public ImageController(IBlobStorageService bs, ILogger<ImageController> logger,
+                       IFunctionBridgeService functions)
         {
-            _blobStorageService = blobStorageService;
+            _blobStorageService = bs;
             _logger = logger;
+            _functions = functions;
         }
 
         // GET: /Image  — Read
@@ -52,6 +54,10 @@ namespace ABCRetail.OrderSystem.Controllers
             {
                 using var stream = file.OpenReadStream();
                 await _blobStorageService.UploadImageAsync(stream, file.FileName);
+                file.OpenReadStream().Seek(0, SeekOrigin.Begin);
+                await _functions.UploadMediaAsync(file.OpenReadStream(), file.FileName);
+                await _functions.ArchiveLogAsync("PRODUCT",
+                    $"Product image uploaded: {file.FileName} ({file.Length / 1024} KB)");
                 TempData["Success"] = $"{file.FileName} uploaded successfully.";
                 return RedirectToAction(nameof(Index));
             }
@@ -102,5 +108,7 @@ namespace ABCRetail.OrderSystem.Controllers
             }
             return RedirectToAction(nameof(Index));
         }
+
+        
     }
 }

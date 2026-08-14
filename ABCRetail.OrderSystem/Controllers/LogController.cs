@@ -11,10 +11,11 @@ namespace ABCRetail.OrderSystem.Controllers
         private readonly ILogger<LogController> _logger;
         private readonly IFunctionBridgeService _functions;
 
-        public LogController(IFileStorageService fs, ILogger<LogController> logger,
+        public LogController(IFileStorageService fileStorageService,
+                     ILogger<LogController> logger,
                      IFunctionBridgeService functions)
         {
-            _fileStorageService = fs;
+            _fileStorageService = fileStorageService;
             _logger = logger;
             _functions = functions;
         }
@@ -55,6 +56,8 @@ namespace ABCRetail.OrderSystem.Controllers
                 await _functions.ArchiveLogAsync("LOG_UPLOAD",
                     $"Log file uploaded by admin: {file.FileName} ({file.Length / 1024} KB)");
                 TempData["Success"] = $"{file.FileName} uploaded successfully.";
+                await _functions.ArchiveLogAsync("FILE",
+    $"Log file uploaded: {file.FileName} by {User.Identity?.Name}");
                 return RedirectToAction(nameof(Index));
             }
             catch (Exception ex)
@@ -90,6 +93,8 @@ namespace ABCRetail.OrderSystem.Controllers
             {
                 await _fileStorageService.DeleteLogAsync(fileName);
                 TempData["Success"] = $"{fileName} deleted.";
+                await _functions.ArchiveLogAsync("FILE",
+    $"Log file deleted: {fileName} by {User.Identity?.Name}");
             }
             catch (Exception ex)
             {

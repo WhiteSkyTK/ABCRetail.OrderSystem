@@ -223,8 +223,20 @@ namespace ABCRetail.OrderSystem.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> CartCheckout(CartCheckoutViewModel vm)
         {
+            // ── Always use authenticated email so orders are linked to the account ──
+            if (User.Identity?.IsAuthenticated == true)
+                vm.CustomerEmail = User.Identity.Name ?? vm.CustomerEmail;
+
             ModelState.Remove(nameof(CartCheckoutViewModel.Items));
-            if (!ModelState.IsValid) return View(vm);
+            if (!ModelState.IsValid)
+            {
+                // Re-populate items from session on validation failure
+                var cartJson2 = HttpContext.Session.GetString("ABCRetail_Cart");
+                if (!string.IsNullOrEmpty(cartJson2))
+                    vm.Items = System.Text.Json.JsonSerializer
+                        .Deserialize<List<CartItem>>(cartJson2) ?? new();
+                return View(vm);
+            }
 
             var cartJson = HttpContext.Session.GetString("ABCRetail_Cart");
             if (string.IsNullOrEmpty(cartJson))
@@ -237,7 +249,8 @@ namespace ABCRetail.OrderSystem.Controllers
 
             try
             {
-                string masterOrderId = $"ORD-{DateTime.UtcNow:yyyyMMdd}-{Guid.NewGuid().ToString()[..6].ToUpper()}";
+                string masterOrderId =
+                    $"ORD-{DateTime.UtcNow:yyyyMMdd}-{Guid.NewGuid().ToString()[..6].ToUpper()}";
 
                 foreach (var item in cartItems)
                 {
@@ -264,20 +277,27 @@ namespace ABCRetail.OrderSystem.Controllers
                 }
 
                 decimal cartTotal = cartItems.Sum(i => i.Total);
+
+                // Log payment (card details never logged — only last 4 digits)
+                string last4 = vm.CardNumber.Replace(" ", "");
+                last4 = last4.Length >= 4 ? last4[^4..] : "****";
+                await _functions.ArchiveLogAsync("PAYMENT",
+                    $"Payment R{cartTotal:F2} processed for {vm.CustomerEmail} | " +
+                    $"Order: {masterOrderId} | Card: ****{last4}");
+
                 await _functions.ArchiveLogAsync("ORDER",
-                    $"Cart order {masterOrderId} by {vm.CustomerEmail} — " +
+                    $"Cart checkout {masterOrderId} by {vm.CustomerEmail} — " +
                     $"{cartItems.Count} item(s) — Total: R{cartTotal:F2}");
 
-                // Clear cart
                 HttpContext.Session.Remove("ABCRetail_Cart");
-
-                TempData["Success"] = $"Order placed! Reference: {masterOrderId}";
+                TempData["Success"] = $"Payment successful! Order reference: {masterOrderId}";
                 return RedirectToAction("Confirmation", new { orderId = masterOrderId });
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error placing cart order for {Email}.", vm.CustomerEmail);
                 ModelState.AddModelError(string.Empty, "Could not place your order. Please try again.");
+                vm.Items = cartItems;
                 return View(vm);
             }
         }

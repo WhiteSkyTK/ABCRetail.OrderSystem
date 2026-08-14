@@ -32,7 +32,7 @@
                 <table class="table table-sm mt-3" style="font-size:.88rem">
                     <tr>
                         <td class="text-muted">Unit Price</td>
-                        <td class="fw-semibold text-end">R@Model.UnitPrice.ToString("N2")</td>
+                        <td class="fw-semibold text-end">R@(Model.UnitPrice.ToString("N2"))</td>
                     </tr>
                     <tr>
                         <td class="text-muted">Quantity</td>
@@ -41,7 +41,7 @@
                     <tr class="table-active">
                         <td class="fw-bold">Total</td>
                         <td class="fw-bold text-end" style="color:var(--azure-blue);font-size:1.1rem">
-                            R@Model.TotalAmount.ToString("N2")
+                            R@(Model.TotalAmount.ToString("N2"))
                         </td>
                     </tr>
                 </table>
@@ -121,7 +121,7 @@
                         </a>
                         <button type="submit" class="btn btn-primary px-4">
                             <i class="bi bi-check-circle me-1"></i>
-                            Place Order — R@Model.TotalAmount.ToString("N2")
+                            Pay R@(Model.TotalAmount.ToString("N2"))
                         </button>
                     </div>
                 </form>

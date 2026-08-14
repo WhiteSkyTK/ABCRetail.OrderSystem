@@ -69,7 +69,7 @@ else
                                 <span class="status-badge info">@p.Category</span>
                             </td>
                             <td class="fw-bold" style="color:var(--azure-blue)">
-                                R@p.Price.ToString("N2")
+                                R@(p.Price.ToString("N2"))
                             </td>
                             <td>
                                 @if (p.StockQuantity > 5)

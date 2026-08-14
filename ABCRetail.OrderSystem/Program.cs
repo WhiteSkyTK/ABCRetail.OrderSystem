@@ -53,6 +53,7 @@ builder.Services.AddSingleton<IProductService>(sp =>
 
 builder.Services.AddSingleton<IOrderService>(
     new OrderService(connectionString));
+builder.Services.AddSingleton<ISeasonalEventService>(new SeasonalEventService(connectionString));
 builder.Services.AddHttpClient("FunctionBridge");
 builder.Services.AddScoped<IFunctionBridgeService, FunctionBridgeService>();
 

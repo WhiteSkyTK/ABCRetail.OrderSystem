@@ -11,10 +11,11 @@ namespace ABCRetail.OrderSystem.Controllers
         private readonly ILogger<ImageController> _logger;
         private readonly IFunctionBridgeService _functions;
 
-        public ImageController(IBlobStorageService bs, ILogger<ImageController> logger,
+        public ImageController(IBlobStorageService blobStorageService,
+                       ILogger<ImageController> logger,
                        IFunctionBridgeService functions)
         {
-            _blobStorageService = bs;
+            _blobStorageService = blobStorageService;
             _logger = logger;
             _functions = functions;
         }
@@ -59,6 +60,8 @@ namespace ABCRetail.OrderSystem.Controllers
                 await _functions.ArchiveLogAsync("PRODUCT",
                     $"Product image uploaded: {file.FileName} ({file.Length / 1024} KB)");
                 TempData["Success"] = $"{file.FileName} uploaded successfully.";
+                await _functions.ArchiveLogAsync("MEDIA",
+                $"Image uploaded: {file.FileName} ({file.Length / 1024} KB) by {User.Identity?.Name}");
                 return RedirectToAction(nameof(Index));
             }
             catch (Exception ex)
@@ -100,6 +103,8 @@ namespace ABCRetail.OrderSystem.Controllers
             {
                 await _blobStorageService.DeleteImageAsync(fileName);
                 TempData["Success"] = $"{fileName} deleted.";
+                await _functions.ArchiveLogAsync("MEDIA",
+                $"Image deleted: {fileName} by {User.Identity?.Name}");
             }
             catch (Exception ex)
             {

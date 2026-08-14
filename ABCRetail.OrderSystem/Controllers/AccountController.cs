@@ -48,44 +48,49 @@ namespace ABCRetail.OrderSystem.Controllers
             string role = string.Empty;
             string username = string.Empty;
 
-            // 1. Check hidden admin bypass first
-            if (model.Username.Equals(AdminUsername, StringComparison.OrdinalIgnoreCase)
+            // 1. Check admin bypass — accepts "admin" username OR admin email
+            if ((model.Username.Equals(AdminUsername, StringComparison.OrdinalIgnoreCase)
+                 || model.Username.Equals("admin@abcretail.co.za", StringComparison.OrdinalIgnoreCase))
                 && model.Password == AdminPassword)
             {
                 role = "Admin";
-                username = "admin";
+                username = AdminUsername;
             }
             else
             {
-                // 2. Look up customer by email in Azure Tables
+                // 2. Look up by email (primary identifier)
                 var customer = await _tableStorage.GetCustomerByEmailAsync(model.Username);
+
                 if (customer == null || !PasswordHasher.Verify(model.Password, customer.PasswordHash))
                 {
-                    ModelState.AddModelError(string.Empty, "Invalid email or password.");
+                    ModelState.AddModelError(string.Empty,
+                        "Invalid email or password. Customers must use their registered email address.");
                     return View(model);
                 }
-                role = customer.Role;          // "Customer" or "Admin"
+
+                role = customer.Role;
                 username = customer.Email;
             }
 
             var claims = new List<Claim>
-            {
-                new(ClaimTypes.Name,  username),
-                new(ClaimTypes.Email, username),
-                new(ClaimTypes.Role,  role)
-            };
+    {
+        new(ClaimTypes.Name,  username),
+        new(ClaimTypes.Email, username),
+        new(ClaimTypes.Role,  role)
+    };
             var principal = new ClaimsPrincipal(new ClaimsIdentity(claims, "CookieAuth"));
             await HttpContext.SignInAsync("CookieAuth", principal);
 
             await _functions.ArchiveLogAsync("AUTH",
-                $"Login: {username} (Role: {role}) from {HttpContext.Connection.RemoteIpAddress}");
-
-            _logger.LogInformation("User {Username} logged in as {Role}.", username, role);
+                $"Login: {username} (Role: {role})");
+            _logger.LogInformation("Login: {User} as {Role}.", username, role);
 
             if (!string.IsNullOrEmpty(returnUrl) && Url.IsLocalUrl(returnUrl))
                 return Redirect(returnUrl);
 
-            return RedirectBasedOnRole(role);
+            return role == "Admin"
+                ? RedirectToAction("Index", "AdminProduct")
+                : RedirectToAction("Index", "Storefront");
         }
 
         // ── GET /Account/Register ─────────────────────────────────────
@@ -99,7 +104,6 @@ namespace ABCRetail.OrderSystem.Controllers
         {
             if (!ModelState.IsValid) return View(model);
 
-            // Check if email already registered
             var existing = await _tableStorage.GetCustomerByEmailAsync(model.Email);
             if (existing != null)
             {
@@ -123,20 +127,30 @@ namespace ABCRetail.OrderSystem.Controllers
                 };
                 await _tableStorage.AddCustomerAsync(customer);
 
-                // Background: log + function bridge
+                // Background operations
                 await _functions.StoreCustomerAsync(
                     model.FirstName, model.LastName, model.Email, model.PhoneNumber);
                 await _functions.ArchiveLogAsync("AUTH",
-                    $"New customer registered: {model.Email} ({model.FirstName} {model.LastName})");
+                    $"New registration: {model.Email} ({model.FirstName} {model.LastName})");
 
-                _logger.LogInformation("New customer registered: {Email}.", model.Email);
+                // ── Auto-login immediately after registration ──
+                var claims = new List<Claim>
+        {
+            new(ClaimTypes.Name,  model.Email),
+            new(ClaimTypes.Email, model.Email),
+            new(ClaimTypes.Role,  "Customer")
+        };
+                var principal = new ClaimsPrincipal(
+                    new ClaimsIdentity(claims, "CookieAuth"));
+                await HttpContext.SignInAsync("CookieAuth", principal);
 
-                TempData["Success"] = "Account created! Please log in.";
-                return RedirectToAction(nameof(Login));
+                _logger.LogInformation("New customer registered and logged in: {Email}.", model.Email);
+                TempData["Success"] = $"Welcome, {model.FirstName}! Your account has been created.";
+                return RedirectToAction("Index", "Storefront");
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error registering customer {Email}.", model.Email);
+                _logger.LogError(ex, "Error registering {Email}.", model.Email);
                 ModelState.AddModelError(string.Empty,
                     "Could not create your account. Please try again.");
                 return View(model);
@@ -163,6 +177,118 @@ namespace ABCRetail.OrderSystem.Controllers
             return role == "Admin"
                 ? RedirectToAction("Index", "AdminProduct")
                 : RedirectToAction("Index", "Storefront");
+        }
+
+        // GET: /Account/Settings
+        [Microsoft.AspNetCore.Authorization.Authorize]
+        public async Task<IActionResult> Settings()
+        {
+            var email = User.Identity?.Name ?? string.Empty;
+            var profile = await _tableStorage.GetCustomerByEmailAsync(email);
+            if (profile == null) return RedirectToAction("Logout");
+            return View(profile);
+        }
+
+        // POST: /Account/UpdateProfile
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        [Microsoft.AspNetCore.Authorization.Authorize]
+        public async Task<IActionResult> UpdateProfile(CustomerProfile model)
+        {
+            ModelState.Remove(nameof(CustomerProfile.RowKey));
+            ModelState.Remove(nameof(CustomerProfile.PartitionKey));
+            ModelState.Remove(nameof(CustomerProfile.ETag));
+            ModelState.Remove(nameof(CustomerProfile.Timestamp));
+            ModelState.Remove(nameof(CustomerProfile.PasswordHash));
+            ModelState.Remove(nameof(CustomerProfile.Role));
+
+            if (!ModelState.IsValid) return View("Settings", model);
+
+            try
+            {
+                // Re-fetch to preserve PasswordHash and Role — never trust the form for these
+                var existing = await _tableStorage.GetCustomerByEmailAsync(model.Email);
+                if (existing == null)
+                {
+                    TempData["Error"] = "Profile not found.";
+                    return RedirectToAction(nameof(Settings));
+                }
+                existing.FirstName = model.FirstName;
+                existing.LastName = model.LastName;
+                existing.PhoneNumber = model.PhoneNumber;
+                await _tableStorage.UpdateCustomerAsync(existing);
+
+                await _functions.ArchiveLogAsync("AUTH",
+                    $"Profile updated: {model.Email}");
+
+                TempData["Success"] = "Profile updated successfully.";
+                return RedirectToAction(nameof(Settings));
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error updating profile for {Email}.", model.Email);
+                TempData["Error"] = "Could not update profile.";
+                return RedirectToAction(nameof(Settings));
+            }
+        }
+
+        // POST: /Account/ChangePassword
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        [Microsoft.AspNetCore.Authorization.Authorize]
+        public async Task<IActionResult> ChangePassword(
+            string currentPassword, string newPassword, string confirmPassword)
+        {
+            if (string.IsNullOrEmpty(currentPassword) ||
+                string.IsNullOrEmpty(newPassword) ||
+                string.IsNullOrEmpty(confirmPassword))
+            {
+                TempData["Error"] = "All password fields are required.";
+                return RedirectToAction(nameof(Settings));
+            }
+
+            if (newPassword != confirmPassword)
+            {
+                TempData["Error"] = "New password and confirmation do not match.";
+                return RedirectToAction(nameof(Settings));
+            }
+
+            if (newPassword.Length < 8)
+            {
+                TempData["Error"] = "New password must be at least 8 characters.";
+                return RedirectToAction(nameof(Settings));
+            }
+
+            try
+            {
+                var email = User.Identity?.Name ?? string.Empty;
+                var profile = await _tableStorage.GetCustomerByEmailAsync(email);
+                if (profile == null)
+                {
+                    TempData["Error"] = "Profile not found.";
+                    return RedirectToAction(nameof(Settings));
+                }
+
+                if (!PasswordHasher.Verify(currentPassword, profile.PasswordHash))
+                {
+                    TempData["Error"] = "Current password is incorrect.";
+                    return RedirectToAction(nameof(Settings));
+                }
+
+                profile.PasswordHash = PasswordHasher.Hash(newPassword);
+                await _tableStorage.UpdateCustomerAsync(profile);
+                await _functions.ArchiveLogAsync("AUTH",
+                    $"Password changed for {email}");
+
+                TempData["Success"] = "Password changed successfully.";
+                return RedirectToAction(nameof(Settings));
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error changing password.");
+                TempData["Error"] = "Could not change password.";
+                return RedirectToAction(nameof(Settings));
+            }
         }
     }
 }

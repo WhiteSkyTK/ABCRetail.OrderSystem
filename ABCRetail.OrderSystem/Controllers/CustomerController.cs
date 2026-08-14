@@ -12,10 +12,11 @@ namespace ABCRetail.OrderSystem.Controllers
         private readonly ILogger<CustomerController> _logger;
         private readonly IFunctionBridgeService _functions;
 
-        public CustomerController(ITableStorageService ts, ILogger<CustomerController> logger,
+        public CustomerController(ITableStorageService tableStorageService,
+                          ILogger<CustomerController> logger,
                           IFunctionBridgeService functions)
         {
-            _tableStorageService = ts;
+            _tableStorageService = tableStorageService;
             _logger = logger;
             _functions = functions;
         }
@@ -79,6 +80,8 @@ namespace ABCRetail.OrderSystem.Controllers
 
                 TempData["Success"] =
                     $"{customer.FirstName} {customer.LastName} was added successfully.";
+                await _functions.ArchiveLogAsync("CUSTOMER",
+    $"Customer added: {customer.FirstName} {customer.LastName} ({customer.Email}) by admin");
 
                 return RedirectToAction(nameof(Index));
             }
@@ -142,6 +145,8 @@ namespace ABCRetail.OrderSystem.Controllers
             {
                 await _tableStorageService.DeleteCustomerAsync("RetailCustomer", id);
                 TempData["Success"] = "Customer deleted successfully.";
+                await _functions.ArchiveLogAsync("CUSTOMER",
+    $"Customer deleted: {id} by admin {User.Identity?.Name}");
             }
             catch (Exception ex)
             {

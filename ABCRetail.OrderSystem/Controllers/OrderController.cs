@@ -10,10 +10,11 @@ namespace ABCRetail.OrderSystem.Controllers
         private readonly ILogger<OrderController> _logger;
         private readonly IFunctionBridgeService _functions;
 
-        public OrderController(IQueueStorageService qs, ILogger<OrderController> logger,
-                      IFunctionBridgeService functions)
+        public OrderController(IQueueStorageService queueService,
+                       ILogger<OrderController> logger,
+                       IFunctionBridgeService functions)
         {
-            _queueService = qs;
+            _queueService = queueService;
             _logger = logger;
             _functions = functions;
         }
@@ -50,6 +51,8 @@ namespace ABCRetail.OrderSystem.Controllers
                 await _functions.ArchiveLogAsync("ORDER",
                     $"Order message queued. ID: {orderId} | Message: {message[..Math.Min(message.Length, 80)]}");
                 TempData["Success"] = "Message added to the queue.";
+                await _functions.ArchiveLogAsync("QUEUE",
+    $"Manual queue message sent by {User.Identity?.Name}: {message[..Math.Min(message.Length, 80)]}");
             }
             catch (Exception ex)
             {
@@ -70,6 +73,8 @@ namespace ABCRetail.OrderSystem.Controllers
                 TempData["Success"] = processed != null
                     ? $"Processed: {processed}"
                     : "Queue is empty — no messages to process.";
+                await _functions.ArchiveLogAsync("QUEUE",
+    $"Message dequeued by admin {User.Identity?.Name}: {processed?[..Math.Min(processed.Length, 80)]}");
             }
             catch (Exception ex)
             {

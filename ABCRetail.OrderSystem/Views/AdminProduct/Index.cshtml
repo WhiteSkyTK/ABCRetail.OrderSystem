@@ -1,0 +1,109 @@
+﻿@model IEnumerable<ABCRetail.OrderSystem.Models.Product>
+@{
+    ViewData["Title"] = "Product Catalogue";
+}
+
+<div class="section-header fade-up">
+    <div>
+        <h2><i class="bi bi-grid me-2" style="color:var(--azure-blue)"></i>Product Catalogue</h2>
+        <p>@Model.Count() product(s) — manage inventory, pricing, and images</p>
+    </div>
+    <a asp-action="Create" class="btn btn-primary">
+        <i class="bi bi-plus-circle me-1"></i>Add Product
+    </a>
+</div>
+
+@if (!Model.Any())
+{
+    <div class="card text-center py-5">
+        <i class="bi bi-box-seam" style="font-size:3rem;color:var(--text-muted);opacity:.4"></i>
+        <p class="mt-3 text-muted">No products yet.</p>
+        <a asp-action="Create" class="btn btn-primary btn-sm">Add your first product</a>
+    </div>
+}
+else
+{
+    <div class="card" data-aos="fade-up">
+        <div class="card-body p-0">
+            <table class="table table-hover mb-0">
+                <thead>
+                    <tr>
+                        <th>Image</th>
+                        <th>Name</th>
+                        <th>Category</th>
+                        <th>Price</th>
+                        <th>Stock</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var p in Model)
+                    {
+                        var imgUrl = ViewData[$"img_{p.RowKey}"] as string ?? "";
+                        <tr>
+                            <td style="width:70px">
+                                @if (!string.IsNullOrEmpty(imgUrl))
+                                {
+                                    <img src="@imgUrl" alt="@p.Name"
+                                         style="width:56px;height:56px;object-fit:cover;
+                                                            border-radius:var(--r-sm);border:1px solid var(--border)" />
+                                }
+                                else
+                                {
+                                    <div style="width:56px;height:56px;background:var(--bg-page);
+                                                            border-radius:var(--r-sm);display:flex;
+                                                            align-items:center;justify-content:center">
+                                        <i class="bi bi-image text-muted"></i>
+                                    </div>
+                                }
+                            </td>
+                            <td>
+                                <div class="fw-semibold">@p.Name</div>
+                                <div class="text-muted" style="font-size:.78rem;
+                                             max-width:220px;overflow:hidden;white-space:nowrap;
+                                             text-overflow:ellipsis">
+                                    @p.Description
+                                </div>
+                            </td>
+                            <td>
+                                <span class="status-badge info">@p.Category</span>
+                            </td>
+                            <td class="fw-bold" style="color:var(--azure-blue)">
+                                R@p.Price.ToString("N2")
+                            </td>
+                            <td>
+                                @if (p.StockQuantity > 5)
+                                {
+                                    <span class="status-badge live">@p.StockQuantity</span>
+                                }
+                                else if (p.StockQuantity > 0)
+                                {
+                                    <span class="status-badge warn">@p.StockQuantity low</span>
+                                }
+                                else
+                                {
+                                    <span class="status-badge" style="background:var(--danger-bg);
+                                                      color:var(--danger)">Out of stock</span>
+                                }
+                            </td>
+                            <td>
+                                <a asp-action="Edit" asp-route-id="@p.RowKey"
+                                   class="btn btn-sm btn-outline-secondary me-1">
+                                    <i class="bi bi-pencil"></i>
+                                </a>
+                                <form asp-action="Delete" asp-route-id="@p.RowKey"
+                                      method="post" class="d-inline"
+                                      onsubmit="return confirm('Delete @p.Name?')">
+                                    @Html.AntiForgeryToken()
+                                    <button type="submit" class="btn btn-sm btn-outline-danger">
+                                        <i class="bi bi-trash"></i>
+                                    </button>
+                                </form>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+}

@@ -13,6 +13,7 @@ namespace ABCRetail.OrderSystem.Controllers
         private readonly IOrderService _orderService;
         private readonly IQueueStorageService _queueService;
         private readonly IFunctionBridgeService _functions;
+        private readonly ISeasonalEventService _eventService;
         private readonly ILogger<AdminProductController> _logger;
 
         public AdminProductController(
@@ -21,6 +22,7 @@ namespace ABCRetail.OrderSystem.Controllers
             IOrderService orderService,
             IQueueStorageService queueService,
             IFunctionBridgeService functions,
+            ISeasonalEventService eventService,
             ILogger<AdminProductController> logger)
         {
             _productService = productService;
@@ -28,6 +30,7 @@ namespace ABCRetail.OrderSystem.Controllers
             _orderService = orderService;
             _queueService = queueService;
             _functions = functions;
+            _eventService = eventService;
             _logger = logger;
         }
 
@@ -42,7 +45,11 @@ namespace ABCRetail.OrderSystem.Controllers
         }
 
         // GET: /AdminProduct/Create
-        public IActionResult Create() => View();
+        public async Task<IActionResult> Create()
+        {
+            ViewBag.CategoryList = await GetCategoryListAsync();
+            return View();
+        }
 
         // POST: /AdminProduct/Create
         [HttpPost]
@@ -55,7 +62,11 @@ namespace ABCRetail.OrderSystem.Controllers
             ModelState.Remove(nameof(Product.Timestamp));
             ModelState.Remove(nameof(Product.ImageName));
 
-            if (!ModelState.IsValid) return View(product);
+            if (!ModelState.IsValid)
+            {
+                ViewBag.CategoryList = await GetCategoryListAsync();
+                return View(product);
+            }
 
             try
             {
@@ -90,10 +101,15 @@ namespace ABCRetail.OrderSystem.Controllers
         // GET: /AdminProduct/Edit/{id}
         public async Task<IActionResult> Edit(string id)
         {
+            if (string.IsNullOrEmpty(id)) return BadRequest("No product ID provided.");
             var product = await _productService.GetProductAsync(id);
-            if (product == null) return NotFound();
-            if (!string.IsNullOrEmpty(product.ImageName))
-                ViewBag.CurrentImageUrl = _blobService.GetSasUrl(product.ImageName);
+            if (product == null) return NotFound("Product not found.");
+
+            ViewBag.CategoryList = await GetCategoryListAsync();
+            ViewBag.CurrentImageUrl = string.IsNullOrEmpty(product.ImageName)
+                ? null
+                : _blobService.GetSasUrl(product.ImageName);
+
             return View(product);
         }
 
@@ -106,7 +122,14 @@ namespace ABCRetail.OrderSystem.Controllers
             ModelState.Remove(nameof(Product.Timestamp));
             ModelState.Remove(nameof(Product.ImageName));
 
-            if (!ModelState.IsValid) return View(product);
+            if (!ModelState.IsValid)
+            {
+                ViewBag.CategoryList = await GetCategoryListAsync();
+                ViewBag.CurrentImageUrl = string.IsNullOrEmpty(product.ImageName)
+                    ? null
+                    : _blobService.GetSasUrl(product.ImageName);
+                return View(product);
+            }
 
             try
             {
@@ -181,5 +204,108 @@ namespace ABCRetail.OrderSystem.Controllers
             }
             return RedirectToAction(nameof(Orders));
         }
+
+        private async Task<List<string>> GetCategoryListAsync()
+        {
+            // Combine hardcoded defaults with any custom categories already in the DB
+            var existing = await _productService.GetCategoriesAsync();
+            var defaults = new List<string>
+    {
+        "Accessories", "Audio", "Gaming Console", "Laptop",
+        "Small Appliances", "Smartphone", "TV & Display", "Wearables"
+    };
+            return defaults.Union(existing).OrderBy(c => c).ToList();
+        }
+
+        // ── Seasonal Events ──────────────────────────────────────────
+
+        public async Task<IActionResult> SeasonalEvents()
+        {
+            var events = await _eventService.GetAllEventsAsync();
+            return View(events);
+        }
+
+        public IActionResult CreateEvent()
+        {
+            ViewBag.Themes = GetThemeList();
+            return View(new SeasonalEvent
+            {
+                StartDate = DateTimeOffset.UtcNow,
+                EndDate = DateTimeOffset.UtcNow.AddDays(7)
+            });
+        }
+
+        [HttpPost, ValidateAntiForgeryToken]
+        public async Task<IActionResult> CreateEvent(SeasonalEvent evt)
+        {
+            ModelState.Remove(nameof(SeasonalEvent.RowKey));
+            ModelState.Remove(nameof(SeasonalEvent.PartitionKey));
+            ModelState.Remove(nameof(SeasonalEvent.ETag));
+            ModelState.Remove(nameof(SeasonalEvent.Timestamp));
+
+            if (!ModelState.IsValid)
+            {
+                ViewBag.Themes = GetThemeList();
+                return View(evt);
+            }
+            await _eventService.AddEventAsync(evt);
+            await _functions.ArchiveLogAsync("ADMIN", $"Seasonal event created: {evt.Title}");
+            TempData["Success"] = $"Event '{evt.Title}' created.";
+            return RedirectToAction(nameof(SeasonalEvents));
+        }
+
+        public async Task<IActionResult> EditEvent(string id)
+        {
+            var evt = await _eventService.GetEventAsync(id);
+            if (evt == null) return NotFound();
+            ViewBag.Themes = GetThemeList();
+            return View(evt);
+        }
+
+        [HttpPost, ValidateAntiForgeryToken]
+        public async Task<IActionResult> EditEvent(SeasonalEvent evt)
+        {
+            ModelState.Remove(nameof(SeasonalEvent.ETag));
+            ModelState.Remove(nameof(SeasonalEvent.Timestamp));
+            if (!ModelState.IsValid)
+            {
+                ViewBag.Themes = GetThemeList();
+                return View(evt);
+            }
+            await _eventService.UpdateEventAsync(evt);
+            await _functions.ArchiveLogAsync("ADMIN", $"Seasonal event updated: {evt.Title}");
+            TempData["Success"] = $"Event '{evt.Title}' updated.";
+            return RedirectToAction(nameof(SeasonalEvents));
+        }
+
+        [HttpPost, ValidateAntiForgeryToken]
+        public async Task<IActionResult> DeleteEvent(string id)
+        {
+            var evt = await _eventService.GetEventAsync(id);
+            await _eventService.DeleteEventAsync(id);
+            await _functions.ArchiveLogAsync("ADMIN", $"Seasonal event deleted: {evt?.Title ?? id}");
+            TempData["Success"] = "Event deleted.";
+            return RedirectToAction(nameof(SeasonalEvents));
+        }
+
+        [HttpPost, ValidateAntiForgeryToken]
+        public async Task<IActionResult> ToggleEvent(string id, bool isActive)
+        {
+            await _eventService.ToggleActiveAsync(id, isActive);
+            TempData["Success"] = isActive ? "Event activated." : "Event deactivated.";
+            return RedirectToAction(nameof(SeasonalEvents));
+        }
+
+        private static List<(string Value, string Label)> GetThemeList() =>
+            new()
+            {
+        ("default",    "Default (Blue)"),
+        ("christmas",  "🎄 Christmas"),
+        ("blackfriday","🖤 Black Friday"),
+        ("newyear",    "🎆 New Year"),
+        ("womensday",  "💜 Women's Day (9 Aug)"),
+        ("heritage",   "🟢 Heritage Day (24 Sep)"),
+        ("freedomday", "🇿🇦 Freedom Day (27 Apr)")
+            };
     }
 }

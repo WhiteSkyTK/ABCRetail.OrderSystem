@@ -1,6 +1,6 @@
-/* ============================================================
-   ABC Retail Cloud Portal � site.css  (v2)
-   Design: Clean Enterprise � Azure Blue on White
+﻿/* ============================================================
+   ABC Retail Cloud Portal — site.css  (v2)
+   Design: Clean Enterprise — Azure Blue on White
    ============================================================ */
 
 /* ?? Design Tokens ???????????????????????????????????????????? */
@@ -12,7 +12,7 @@
     /* Surface */
     --bg-page: #f3f6f9;
     --bg-card: #ffffff;
-    --bg-nav: #1e3a5f; /* deep navy � distinct from generic black */
+    --bg-nav: #1e3a5f; /* deep navy — distinct from generic black */
     /* Semantic */
     --success: #107c10;
     --success-bg: #dff6dd;
@@ -793,4 +793,128 @@ footer.footer {
 /* Bootstrap overrides */
 .text-muted {
     color: var(--text-muted) !important;
+}
+
+/* ── gallery-img-wrap (was missing from v2) ── */
+.gallery-img-wrap {
+    overflow: hidden;
+    border-radius: var(--r) var(--r) 0 0;
+    background: var(--bg-page);
+}
+
+    .gallery-img-wrap img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        transition: transform .4s ease;
+    }
+
+    .gallery-img-wrap:hover img {
+        transform: scale(1.05);
+    }
+
+/* ── Seasonal Event Banner Themes ── */
+.event-banner {
+    border-radius: var(--r);
+    padding: 1.25rem 1.5rem;
+    margin-bottom: 1.25rem;
+    display: flex;
+    align-items: flex-start;
+    gap: 1rem;
+    color: #fff;
+    position: relative;
+    overflow: hidden;
+}
+
+    .event-banner::after {
+        content: '';
+        position: absolute;
+        right: -30px;
+        top: -30px;
+        width: 160px;
+        height: 160px;
+        border-radius: 50%;
+        background: rgba(255,255,255,.08);
+        pointer-events: none;
+    }
+
+.theme-christmas {
+    background: linear-gradient(120deg, #1a472a, #2d6a4f);
+    border-left: 4px solid #ff4444;
+}
+
+.theme-blackfriday {
+    background: linear-gradient(120deg, #0d0d0d, #1a1a1a);
+    border-left: 4px solid #ffd700;
+}
+
+.theme-newyear {
+    background: linear-gradient(120deg, #1a1a2e, #16213e);
+    border-left: 4px solid #c0c0c0;
+}
+
+.theme-womensday {
+    background: linear-gradient(120deg, #6b2d8b, #9c27b0);
+    border-left: 4px solid #f48fb1;
+}
+
+.theme-heritage {
+    background: linear-gradient(120deg, #1b5e20, #2e7d32);
+    border-left: 4px solid #ffb300;
+}
+
+.theme-freedomday {
+    background: linear-gradient(120deg, #b71c1c, #e53935);
+    border-left: 4px solid #1565c0;
+}
+
+.theme-default {
+    background: linear-gradient(120deg, var(--bg-nav), #0f2b4a);
+    border-left: 4px solid var(--azure-blue);
+}
+
+.event-banner .event-title {
+    font-size: 1rem;
+    font-weight: 800;
+    margin: 0 0 .15rem;
+}
+
+.event-banner .event-slogan {
+    font-size: .85rem;
+    opacity: .85;
+    margin: 0;
+}
+
+.event-banner .event-badge {
+    background: rgba(255,255,255,.2);
+    font-size: .7rem;
+    font-weight: 800;
+    padding: .25em .7em;
+    border-radius: 20px;
+    text-transform: uppercase;
+    letter-spacing: .07em;
+    white-space: nowrap;
+    flex-shrink: 0;
+}
+
+.event-banner .discount-badge {
+    background: #fff;
+    color: #c53030;
+    font-size: .85rem;
+    font-weight: 900;
+    padding: .3em .8em;
+    border-radius: 8px;
+    white-space: nowrap;
+    flex-shrink: 0;
+}
+
+/* ── Mobile ── */
+@media (max-width: 576px) {
+    .event-banner {
+        flex-wrap: wrap;
+    }
+
+        .event-banner .ms-auto {
+            width: 100%;
+        }
 }

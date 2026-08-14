@@ -13,15 +13,29 @@ document.addEventListener('DOMContentLoaded', function () {
 //  ACTIVE NAV — highlights current page link
 // ============================================================
 function initActiveNav() {
-    const path = window.location.pathname.toLowerCase();
-    document.querySelectorAll('.nav-link').forEach(link => {
-        const href = (link.getAttribute('href') || '').toLowerCase();
-        if (href && href !== '/' && path.startsWith(href)) {
-            link.classList.add('active-nav');
-        } else if (href === '/' && path === '/') {
+    const path = window.location.pathname.toLowerCase().replace(/\/$/, '');
+    document.querySelectorAll('.nav-link[href]').forEach(link => {
+        const href = (link.getAttribute('href') || '').toLowerCase().replace(/\/$/, '');
+        if (!href || href === '#') return;
+        // Exact match OR path starts with href + '/' (not just startsWith)
+        if (path === href || path.startsWith(href + '/')) {
             link.classList.add('active-nav');
         }
     });
+}
+
+function confirmAction(formId, message) {
+    document.getElementById('confirmMessage').textContent = message;
+    // Clone button to clear old listeners
+    const oldBtn = document.getElementById('confirmBtn');
+    const newBtn = oldBtn.cloneNode(true);
+    oldBtn.parentNode.replaceChild(newBtn, oldBtn);
+    newBtn.addEventListener('click', function () {
+        const modal = bootstrap.Modal.getInstance(document.getElementById('confirmModal'));
+        if (modal) modal.hide();
+        document.getElementById(formId).submit();
+    });
+    new bootstrap.Modal(document.getElementById('confirmModal')).show();
 }
 
 // ============================================================
@@ -132,12 +146,12 @@ function initQuickAdd(textareaId) {
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.className = 'quick-btn';
-        btn.innerHTML = `<span class="product-emoji">${preset.emoji}</span>${preset.label}`;
+        btn.innerHTML = `<span class="q-emoji">${preset.emoji}</span>${preset.label}`;
         btn.title = preset.msg;
         btn.addEventListener('click', () => {
             textarea.value = preset.msg;
             textarea.focus();
-            textarea.style.borderColor = 'var(--accent-red)';
+            textarea.style.borderColor = 'var(--azure-blue)';
             setTimeout(() => textarea.style.borderColor = '', 600);
         });
         grid.appendChild(btn);

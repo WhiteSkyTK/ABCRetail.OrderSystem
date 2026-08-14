@@ -1,0 +1,149 @@
+﻿@model ABCRetail.OrderSystem.Models.CartCheckoutViewModel
+@{
+    ViewData["Title"] = "Checkout";
+}
+
+<div class="section-header fade-up">
+    <div>
+        <h2><i class="bi bi-cart-check me-2" style="color:var(--azure-blue)"></i>Checkout</h2>
+        <p>
+            @Model.Items.Count item type@(Model.Items.Count == 1 ? "" : "s") —
+            R@(Model.Total.ToString("N2")) total
+        </p>
+    </div>
+    <a asp-controller="Cart" asp-action="Index" class="btn btn-outline-secondary btn-sm">
+        <i class="bi bi-arrow-left me-1"></i>Back to Cart
+    </a>
+</div>
+
+<div class="row g-4">
+
+    <!-- LEFT: order summary -->
+    <div class="col-lg-4 order-lg-2" data-aos="fade-left">
+        <div class="card" style="position:sticky;top:80px">
+            <div class="card-header">
+                <i class="bi bi-receipt me-2" style="color:var(--azure-blue)"></i>Order Summary
+            </div>
+            <div class="card-body p-0">
+                @foreach (var item in Model.Items)
+                {
+                    <div class="file-row">
+                        <div class="flex-grow-1">
+                            <div class="file-name">@item.ProductName</div>
+                            <div class="text-muted" style="font-size:.8rem">
+                                @item.Quantity × R@(item.UnitPrice.ToString("N2"))
+                            </div>
+                        </div>
+                        <span class="fw-bold" style="color:var(--azure-blue)">
+                            R@(item.Total.ToString("N2"))
+                        </span>
+                    </div>
+                }
+                <div class="d-flex justify-content-between align-items-center p-3"
+                     style="border-top:2px solid var(--border)">
+                    <span class="fw-bold">Total</span>
+                    <span class="fw-bold" style="font-size:1.2rem;color:var(--azure-blue)">
+                        R@(Model.Total.ToString("N2"))
+                    </span>
+                </div>
+            </div>
+            <div class="card-body pt-0">
+                <div class="tdata-success" style="font-size:.8rem">
+                    <i class="bi bi-shield-check me-1"></i>
+                    Secure checkout — your data is encrypted
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- RIGHT: details form -->
+    <div class="col-lg-8 order-lg-1" data-aos="fade-right">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-person-fill me-2" style="color:var(--azure-blue)"></i>
+                Your Details
+                @if (!User.Identity?.IsAuthenticated ?? true)
+                {
+                    <span class="text-muted fw-normal ms-2" style="font-size:.8rem">
+                        — Checking out as guest.
+                        <a asp-controller="Account" asp-action="Login"
+                           asp-route-returnUrl="/Storefront/CartCheckout"
+                           style="color:var(--azure-blue)">Sign in</a>
+                        to autofill.
+                    </span>
+                }
+            </div>
+            <div class="card-body">
+                <form asp-action="CartCheckout" method="post">
+                    @Html.AntiForgeryToken()
+                    <div asp-validation-summary="ModelOnly" class="tdata-error mb-3"></div>
+
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label asp-for="CustomerName" class="form-label">Full Name</label>
+                            <input asp-for="CustomerName" class="form-control"
+                                   placeholder="Jane Doe"
+                                   autocomplete="name" />
+                            <span asp-validation-for="CustomerName" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-6">
+                            <label asp-for="CustomerEmail" class="form-label">Email Address</label>
+                            <input asp-for="CustomerEmail" type="email" class="form-control"
+                                   placeholder="jane@email.com"
+                                   autocomplete="email"
+                                   inputmode="email" />
+                            <span asp-validation-for="CustomerEmail" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-6">
+                            <label asp-for="CustomerPhone" class="form-label">Phone Number</label>
+                            <input asp-for="CustomerPhone" type="tel" class="form-control"
+                                   placeholder="082 123 4567"
+                                   autocomplete="tel"
+                                   inputmode="tel" />
+                            <span asp-validation-for="CustomerPhone" class="text-danger small"></span>
+                        </div>
+                        <div class="col-12">
+                            <label asp-for="Address" class="form-label">Delivery Address</label>
+                            <textarea asp-for="Address" class="form-control" rows="2"
+                                      placeholder="123 Main Street, Johannesburg, Gauteng, 2000"
+                                      autocomplete="street-address"></textarea>
+                            <span asp-validation-for="Address" class="text-danger small"></span>
+                        </div>
+                    </div>
+
+                    @if (!User.Identity?.IsAuthenticated ?? true)
+                    {
+                        <div class="mt-3 p-3 rounded"
+                             style="background:var(--azure-light);border:1px solid #b3d7f0">
+                            <p class="mb-0" style="font-size:.82rem;color:var(--azure-dark)">
+                                <i class="bi bi-info-circle me-1"></i>
+                                <strong>Want to track this order?</strong>
+                                After checkout,
+                                <a asp-controller="Account" asp-action="Register"
+                                   style="color:var(--azure-blue)">create a free account</a>
+                                with this email — your orders will be automatically linked.
+                            </p>
+                        </div>
+                    }
+
+                    <div class="d-flex justify-content-between align-items-center mt-4">
+                        <a asp-controller="Cart" asp-action="Index"
+                           class="btn btn-outline-secondary">
+                            <i class="bi bi-arrow-left me-1"></i>Back
+                        </a>
+                        <button type="submit" class="btn btn-primary px-4">
+                            <i class="bi bi-check-circle me-1"></i>
+                            Place Order — R@(Model.Total.ToString("N2"))
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    @{
+        await Html.RenderPartialAsync("_ValidationScriptsPartial");
+    }
+}

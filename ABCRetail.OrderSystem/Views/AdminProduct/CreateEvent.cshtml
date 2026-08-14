@@ -1,0 +1,94 @@
+﻿@model ABCRetail.OrderSystem.Models.SeasonalEvent
+@{
+    ViewData["Title"] = "New Seasonal Event";
+    var themes = ViewBag.Themes as List<(string Value, string Label)>
+                 ?? new List<(string, string)>();
+}
+
+<div class="row justify-content-center" data-aos="zoom-in">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-stars me-2" style="color:var(--azure-blue)"></i>New Seasonal Event
+            </div>
+            <div class="card-body">
+                <form asp-action="CreateEvent" method="post">
+                    @Html.AntiForgeryToken()
+                    <div asp-validation-summary="ModelOnly" class="tdata-error mb-3"></div>
+
+                    <div class="row g-3">
+                        <div class="col-md-8">
+                            <label asp-for="Title" class="form-label">Event Title</label>
+                            <input asp-for="Title" class="form-control"
+                                   placeholder="e.g. Christmas 2026 Sale" />
+                            <span asp-validation-for="Title" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-4">
+                            <label asp-for="BadgeText" class="form-label">Badge Text</label>
+                            <input asp-for="BadgeText" class="form-control"
+                                   placeholder="e.g. XMAS DEAL" maxlength="20" />
+                        </div>
+                        <div class="col-12">
+                            <label asp-for="Slogan" class="form-label">Slogan</label>
+                            <input asp-for="Slogan" class="form-control"
+                                   placeholder="e.g. Up to 50% off top electronics!" />
+                            <span asp-validation-for="Slogan" class="text-danger small"></span>
+                        </div>
+                        <div class="col-12">
+                            <label asp-for="Description" class="form-label">
+                                Description <span class="text-muted fw-normal">(optional)</span>
+                            </label>
+                            <textarea asp-for="Description" class="form-control" rows="2"
+                                      placeholder="Extra detail shown below the slogan"></textarea>
+                        </div>
+                        <div class="col-md-4">
+                            <label asp-for="Theme" class="form-label">Theme / Colour</label>
+                            <select asp-for="Theme" class="form-select">
+                                @foreach (var t in themes)
+                                {
+                                    <option value="@t.Value">@t.Label</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label asp-for="DiscountPercent" class="form-label">
+                                Discount % <span class="text-muted fw-normal">(0 = no badge)</span>
+                            </label>
+                            <input asp-for="DiscountPercent" type="number"
+                                   min="0" max="100" class="form-control" />
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Active</label>
+                            <div class="form-check form-switch mt-1">
+                                <input asp-for="IsActive" type="checkbox"
+                                       class="form-check-input" role="switch" />
+                                <label class="form-check-label text-muted">Show on storefront</label>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <label asp-for="StartDate" class="form-label">Start Date</label>
+                            <input asp-for="StartDate" type="datetime-local" class="form-control" />
+                        </div>
+                        <div class="col-md-6">
+                            <label asp-for="EndDate" class="form-label">End Date</label>
+                            <input asp-for="EndDate" type="datetime-local" class="form-control" />
+                        </div>
+                    </div>
+
+                    <div class="d-flex justify-content-between mt-4">
+                        <a asp-action="SeasonalEvents" class="btn btn-outline-secondary">Cancel</a>
+                        <button type="submit" class="btn btn-primary px-4">
+                            <i class="bi bi-check-circle me-1"></i>Create Event
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    @{
+        await Html.RenderPartialAsync("_ValidationScriptsPartial");
+    }
+}

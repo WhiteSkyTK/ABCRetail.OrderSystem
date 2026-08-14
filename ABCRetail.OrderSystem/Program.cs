@@ -7,6 +7,14 @@ var builder = WebApplication.CreateBuilder(args);
 // Add services to the container.
 builder.Services.AddControllersWithViews();
 
+builder.Services.AddSession(options =>
+{
+    options.IdleTimeout = TimeSpan.FromMinutes(60);
+    options.Cookie.HttpOnly = true;
+    options.Cookie.IsEssential = true;
+    options.Cookie.SameSite = SameSiteMode.Lax;
+});
+
 // Cookie authentication — WIP: swap hardcoded users for Azure Table lookup later
 builder.Services.AddAuthentication("CookieAuth")
     .AddCookie("CookieAuth", options =>
@@ -24,12 +32,27 @@ var connectionString = builder.Configuration.GetSection("AzureStorage")["Connect
 builder.Services.AddHttpClient();
 
 // Register the Storage Services so they can pull HttpClient automatically
-builder.Services.AddSingleton<ITableStorageService>(new TableStorageService(connectionString));
-builder.Services.AddSingleton<IBlobStorageService>(new BlobStorageService(connectionString));
-builder.Services.AddSingleton<IQueueStorageService>(new QueueStorageService(connectionString));
-builder.Services.AddSingleton<IFileStorageService>(new FileStorageService(connectionString));
-builder.Services.AddSingleton<IProductService>(new ProductService(connectionString));
-builder.Services.AddSingleton<IOrderService>(new OrderService(connectionString));
+builder.Services.AddSingleton<ITableStorageService>(sp =>
+    new TableStorageService(
+        connectionString,
+        sp.GetRequiredService<ILogger<TableStorageService>>()));
+
+builder.Services.AddSingleton<IBlobStorageService>(
+    new BlobStorageService(connectionString));   // no logger needed here
+
+builder.Services.AddSingleton<IQueueStorageService>(
+    new QueueStorageService(connectionString));  // no logger needed here
+
+builder.Services.AddSingleton<IFileStorageService>(
+    new FileStorageService(connectionString));   // no logger needed here
+
+builder.Services.AddSingleton<IProductService>(sp =>
+    new ProductService(
+        connectionString,
+        sp.GetRequiredService<ILogger<ProductService>>()));
+
+builder.Services.AddSingleton<IOrderService>(
+    new OrderService(connectionString));
 builder.Services.AddHttpClient("FunctionBridge");
 builder.Services.AddScoped<IFunctionBridgeService, FunctionBridgeService>();
 
@@ -46,11 +69,12 @@ app.UseHttpsRedirection();
 app.UseRouting();
 app.UseAuthentication(); // reads the cookie first
 app.UseAuthorization();  // then checks if the user is allowed 
+app.UseSession();
 app.MapStaticAssets();
 
 app.MapControllerRoute(
     name: "default",
-    pattern: "{controller=Home}/{action=Index}/{id?}")
+    pattern: "{controller=Storefront}/{action=Index}/{id?}")
     .WithStaticAssets();
 
 app.Run();

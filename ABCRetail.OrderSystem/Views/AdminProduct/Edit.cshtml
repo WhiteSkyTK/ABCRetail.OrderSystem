@@ -1,0 +1,95 @@
+﻿@model ABCRetail.OrderSystem.Models.Product
+@{
+    ViewData["Title"] = "Edit Product";
+    var currentImg = ViewBag.CurrentImageUrl as string;
+}
+
+<div class="row justify-content-center" data-aos="zoom-in">
+    <div class="col-md-8">
+        <div class="card mt-2">
+            <div class="card-header">
+                <i class="bi bi-pencil-square me-2" style="color:var(--azure-blue)"></i>
+                Edit Product
+            </div>
+            <div class="card-body">
+                <form asp-action="Edit" method="post" enctype="multipart/form-data">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" asp-for="RowKey" />
+                    <input type="hidden" asp-for="PartitionKey" />
+                    <input type="hidden" asp-for="ImageName" />
+
+                    <div asp-validation-summary="ModelOnly" class="tdata-error mb-3"></div>
+
+                    <div class="row">
+                        <div class="col-md-8 mb-3">
+                            <label asp-for="Name" class="form-label">Product Name</label>
+                            <input asp-for="Name" class="form-control" />
+                            <span asp-validation-for="Name" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <label asp-for="Category" class="form-label">Category</label>
+                            <select asp-for="Category" class="form-select">
+                                <option value="">-- Select Category --</option>
+                                @foreach (var cat in ViewBag.CategoryList as List<string>)
+                                {
+                                    <option value="@cat">@cat</option>
+                                }
+                            </select>
+                            <span asp-validation-for="Category" class="text-danger small"></span>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="Description" class="form-label">Description</label>
+                        <textarea asp-for="Description" class="form-control" rows="3"></textarea>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-4 mb-3">
+                            <label asp-for="Price" class="form-label">Price (R)</label>
+                            <div class="input-group">
+                                <span class="input-group-text">R</span>
+                                <input asp-for="Price" type="number" step="0.01"
+                                       class="form-control" />
+                            </div>
+                            <span asp-validation-for="Price" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <label asp-for="StockQuantity" class="form-label">Stock Quantity</label>
+                            <input asp-for="StockQuantity" type="number" min="0"
+                                   class="form-control" />
+                            <span asp-validation-for="StockQuantity" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <label class="form-label">Replace Image</label>
+                            @if (!string.IsNullOrEmpty(currentImg))
+                            {
+                                <div class="mb-2">
+                                    <img src="@currentImg" alt="Current"
+                                         style="height:60px;border-radius:var(--r-sm);
+                                                    border:1px solid var(--border)" />
+                                    <small class="text-muted d-block">Current image</small>
+                                </div>
+                            }
+                            <input type="file" name="imageFile" class="form-control" accept="image/*" />
+                            <small class="text-muted">Leave blank to keep current image</small>
+                        </div>
+                    </div>
+
+                    <div class="d-flex justify-content-between mt-2">
+                        <a asp-action="Index" class="btn btn-outline-secondary">Cancel</a>
+                        <button type="submit" class="btn btn-primary px-4">
+                            <i class="bi bi-save me-1"></i>Save Changes
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    @{
+        await Html.RenderPartialAsync("_ValidationScriptsPartial");
+    }
+}

@@ -1,15 +1,18 @@
 ﻿using Azure.Data.Tables;
 using ABCRetail.OrderSystem.Interfaces;
 using ABCRetail.OrderSystem.Models;
+using Microsoft.Extensions.Logging;
 
 namespace ABCRetail.OrderSystem.Services
 {
     public class ProductService : IProductService
     {
         private readonly TableClient _tableClient;
+        private readonly ILogger<ProductService> _logger;
 
-        public ProductService(string connectionString)
+        public ProductService(string connectionString, ILogger<ProductService> logger)
         {
+            _logger = logger;
             var serviceClient = new TableServiceClient(connectionString);
             _tableClient = serviceClient.GetTableClient("Products");
             _tableClient.CreateIfNotExists();
@@ -41,12 +44,19 @@ namespace ABCRetail.OrderSystem.Services
 
         public async Task<Product?> GetProductAsync(string rowKey)
         {
+            if (string.IsNullOrEmpty(rowKey)) return null;
             try
             {
                 var r = await _tableClient.GetEntityAsync<Product>("Product", rowKey);
                 return r.Value;
             }
-            catch (Azure.RequestFailedException) { return null; }
+            catch (Exception ex)
+            {
+                // Azure SDK can throw NullReferenceException (not just RequestFailedException)
+                // when entity is not found in some SDK versions
+                _logger?.LogWarning(ex, "GetProductAsync failed for rowKey: {RowKey}", rowKey);
+                return null;
+            }
         }
 
         public async Task UpdateProductAsync(Product product)

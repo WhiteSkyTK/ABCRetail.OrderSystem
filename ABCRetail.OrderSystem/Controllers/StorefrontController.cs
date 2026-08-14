@@ -1,5 +1,6 @@
 ﻿using ABCRetail.OrderSystem.Interfaces;
 using ABCRetail.OrderSystem.Models;
+using ABCRetail.OrderSystem.Services;
 using Microsoft.AspNetCore.Mvc;
 
 namespace ABCRetail.OrderSystem.Controllers
@@ -11,7 +12,9 @@ namespace ABCRetail.OrderSystem.Controllers
         private readonly IBlobStorageService _blobService;
         private readonly IQueueStorageService _queueService;
         private readonly IFunctionBridgeService _functions;
+        private readonly ITableStorageService _tableStorageService;   // ← add
         private readonly ILogger<StorefrontController> _logger;
+        private readonly ISeasonalEventService _eventService;
 
         public StorefrontController(
             IProductService productService,
@@ -19,6 +22,8 @@ namespace ABCRetail.OrderSystem.Controllers
             IBlobStorageService blobService,
             IQueueStorageService queueService,
             IFunctionBridgeService functions,
+            ITableStorageService tableStorageService,
+            ISeasonalEventService eventService,
             ILogger<StorefrontController> logger)
         {
             _productService = productService;
@@ -26,11 +31,13 @@ namespace ABCRetail.OrderSystem.Controllers
             _blobService = blobService;
             _queueService = queueService;
             _functions = functions;
+            _tableStorageService = tableStorageService;
+            _eventService = eventService;
             _logger = logger;
         }
 
         // GET: /Storefront — main shop page
-        public async Task<IActionResult> Index(string? category = null)
+        public async Task<IActionResult> Index(string? category = null, string? search = null)
         {
             try
             {
@@ -38,13 +45,21 @@ namespace ABCRetail.OrderSystem.Controllers
                     ? await _productService.GetAllProductsAsync()
                     : await _productService.GetProductsByCategoryAsync(category);
 
-                // Attach SAS image URLs
+                if (!string.IsNullOrEmpty(search))
+                    products = products.Where(p =>
+                        p.Name.Contains(search, StringComparison.OrdinalIgnoreCase) ||
+                        p.Category.Contains(search, StringComparison.OrdinalIgnoreCase) ||
+                        p.Description.Contains(search, StringComparison.OrdinalIgnoreCase))
+                        .ToList();
+
                 foreach (var p in products)
                     if (!string.IsNullOrEmpty(p.ImageName))
                         ViewData[$"img_{p.RowKey}"] = _blobService.GetSasUrl(p.ImageName);
 
                 ViewBag.Categories = await _productService.GetCategoriesAsync();
                 ViewBag.SelectedCategory = category;
+                ViewBag.SearchTerm = search;
+                ViewBag.ActiveEvents = await _eventService.GetActiveEventsAsync();
                 return View(products);
             }
             catch (Exception ex)
@@ -71,13 +86,22 @@ namespace ABCRetail.OrderSystem.Controllers
                 ProductId = product.RowKey,
                 ProductName = product.Name,
                 UnitPrice = product.Price,
-                Quantity = quantity,
+                Quantity = Math.Max(1, quantity),
                 ImageSasUrl = _blobService.GetSasUrl(product.ImageName)
             };
 
-            // Pre-fill if user is logged in
+            // Autofill from Azure Tables if logged in
             if (User.Identity?.IsAuthenticated == true)
-                vm.CustomerEmail = User.Identity.Name ?? string.Empty;
+            {
+                var email = User.Identity.Name ?? string.Empty;
+                vm.CustomerEmail = email;
+                var profile = await _tableStorageService.GetCustomerByEmailAsync(email);
+                if (profile != null)
+                {
+                    vm.CustomerName = $"{profile.FirstName} {profile.LastName}";
+                    vm.CustomerPhone = profile.PhoneNumber;
+                }
+            }
 
             return View(vm);
         }
@@ -138,6 +162,121 @@ namespace ABCRetail.OrderSystem.Controllers
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error placing order.");
+                ModelState.AddModelError(string.Empty, "Could not place your order. Please try again.");
+                return View(vm);
+            }
+        }
+
+        // GET: /Storefront/MyOrders
+        [Microsoft.AspNetCore.Authorization.Authorize]
+        public async Task<IActionResult> MyOrders()
+        {
+            try
+            {
+                string email = User.FindFirst(System.Security.Claims.ClaimTypes.Email)?.Value
+                                ?? User.Identity?.Name ?? string.Empty;
+                var orders = await _orderService.GetOrdersByEmailAsync(email);
+                return View(orders.OrderByDescending(o => o.Timestamp).ToList());
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error loading MyOrders.");
+                return View(new List<Order>());
+            }
+        }
+
+        // GET: /Storefront/CartCheckout — checkout using the session cart
+        public async Task<IActionResult> CartCheckout()
+        {
+            var cartJson = HttpContext.Session.GetString("ABCRetail_Cart");
+            if (string.IsNullOrEmpty(cartJson))
+            {
+                TempData["Error"] = "Your cart is empty.";
+                return RedirectToAction("Index", "Cart");
+            }
+            var cartItems = System.Text.Json.JsonSerializer
+                .Deserialize<List<CartItem>>(cartJson) ?? new();
+
+            // Pre-fill customer details if logged in
+            var vm = new CartCheckoutViewModel
+            {
+                Items = cartItems,
+                CustomerEmail = User.Identity?.Name ?? string.Empty
+            };
+
+            // If registered user, autofill their saved details
+            if (!string.IsNullOrEmpty(vm.CustomerEmail))
+            {
+                var profile = await _tableStorageService.GetCustomerByEmailAsync(vm.CustomerEmail);
+                if (profile != null)
+                {
+                    vm.CustomerName = $"{profile.FirstName} {profile.LastName}";
+                    vm.CustomerPhone = profile.PhoneNumber;
+                }
+            }
+
+            return View(vm);
+        }
+
+        // POST: /Storefront/CartCheckout
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> CartCheckout(CartCheckoutViewModel vm)
+        {
+            ModelState.Remove(nameof(CartCheckoutViewModel.Items));
+            if (!ModelState.IsValid) return View(vm);
+
+            var cartJson = HttpContext.Session.GetString("ABCRetail_Cart");
+            if (string.IsNullOrEmpty(cartJson))
+            {
+                TempData["Error"] = "Your cart is empty.";
+                return RedirectToAction("Index", "Cart");
+            }
+            var cartItems = System.Text.Json.JsonSerializer
+                .Deserialize<List<CartItem>>(cartJson) ?? new();
+
+            try
+            {
+                string masterOrderId = $"ORD-{DateTime.UtcNow:yyyyMMdd}-{Guid.NewGuid().ToString()[..6].ToUpper()}";
+
+                foreach (var item in cartItems)
+                {
+                    var order = new Order
+                    {
+                        CustomerName = vm.CustomerName,
+                        CustomerEmail = vm.CustomerEmail,
+                        CustomerPhone = vm.CustomerPhone,
+                        Address = vm.Address,
+                        ProductId = item.ProductId,
+                        ProductName = item.ProductName,
+                        Quantity = item.Quantity,
+                        TotalAmount = item.Total,
+                        Status = "Pending"
+                    };
+                    await _orderService.PlaceOrderAsync(order);
+                    await _productService.DecrementStockAsync(item.ProductId, item.Quantity);
+
+                    string queueMsg =
+                        $"Order {order.OrderId} | {vm.CustomerEmail} | " +
+                        $"{item.ProductName} x{item.Quantity} | R{item.Total:F2} | Pending";
+                    await _queueService.SendMessageAsync(queueMsg);
+                    await _functions.ProcessOrderAsync(order.OrderId, vm.CustomerEmail, item.Total);
+                }
+
+                decimal cartTotal = cartItems.Sum(i => i.Total);
+                await _functions.ArchiveLogAsync("ORDER",
+                    $"Cart order {masterOrderId} by {vm.CustomerEmail} — " +
+                    $"{cartItems.Count} item(s) — Total: R{cartTotal:F2}");
+
+                // Clear cart
+                HttpContext.Session.Remove("ABCRetail_Cart");
+
+                TempData["Success"] = $"Order placed! Reference: {masterOrderId}";
+                return RedirectToAction("Confirmation", new { orderId = masterOrderId });
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error placing cart order for {Email}.", vm.CustomerEmail);
                 ModelState.AddModelError(string.Empty, "Could not place your order. Please try again.");
                 return View(vm);
             }

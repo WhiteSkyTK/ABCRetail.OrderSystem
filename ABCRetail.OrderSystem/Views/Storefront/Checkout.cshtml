@@ -1,0 +1,137 @@
+﻿@model ABCRetail.OrderSystem.Models.CheckoutViewModel
+@{
+    ViewData["Title"] = "Checkout";
+}
+
+<div class="section-header fade-up">
+    <div>
+        <h2><i class="bi bi-cart-check me-2" style="color:var(--azure-blue)"></i>Checkout</h2>
+        <p>Complete your order — no account required</p>
+    </div>
+    <a asp-action="Index" class="btn btn-outline-secondary btn-sm">
+        <i class="bi bi-arrow-left me-1"></i>Back to Shop
+    </a>
+</div>
+
+<div class="row g-4">
+
+    <!-- LEFT: Order summary -->
+    <div class="col-lg-4" data-aos="fade-right">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-receipt me-2" style="color:var(--azure-blue)"></i>Order Summary
+            </div>
+            <div class="card-body">
+                @if (!string.IsNullOrEmpty(Model.ImageSasUrl))
+                {
+                    <img src="@Model.ImageSasUrl" alt="@Model.ProductName"
+                         class="w-100 rounded mb-3"
+                         style="height:160px;object-fit:cover" />
+                }
+                <h5 class="fw-bold">@Model.ProductName</h5>
+                <table class="table table-sm mt-3" style="font-size:.88rem">
+                    <tr>
+                        <td class="text-muted">Unit Price</td>
+                        <td class="fw-semibold text-end">R@Model.UnitPrice.ToString("N2")</td>
+                    </tr>
+                    <tr>
+                        <td class="text-muted">Quantity</td>
+                        <td class="fw-semibold text-end">@Model.Quantity</td>
+                    </tr>
+                    <tr class="table-active">
+                        <td class="fw-bold">Total</td>
+                        <td class="fw-bold text-end" style="color:var(--azure-blue);font-size:1.1rem">
+                            R@Model.TotalAmount.ToString("N2")
+                        </td>
+                    </tr>
+                </table>
+
+                <div class="tdata-success mt-3" style="font-size:.82rem">
+                    <i class="bi bi-shield-check me-1"></i>
+                    Secure checkout — your details are encrypted and never shared.
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- RIGHT: Customer details form -->
+    <div class="col-lg-8" data-aos="fade-left">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-person-fill me-2" style="color:var(--azure-blue)"></i>
+                Your Details
+                <span class="text-muted fw-normal ms-2" style="font-size:.8rem">
+                    — No account needed, checkout as guest
+                </span>
+            </div>
+            <div class="card-body">
+                <form asp-action="Checkout" method="post">
+                    @Html.AntiForgeryToken()
+
+                    <!-- Hidden fields -->
+                    <input type="hidden" asp-for="ProductId" />
+                    <input type="hidden" asp-for="ProductName" />
+                    <input type="hidden" asp-for="UnitPrice" />
+                    <input type="hidden" asp-for="ImageSasUrl" />
+
+                    <div asp-validation-summary="ModelOnly" class="tdata-error mb-3"></div>
+
+                    <!-- Quantity -->
+                    <div class="mb-3">
+                        <label asp-for="Quantity" class="form-label">Quantity</label>
+                        <input asp-for="Quantity" type="number" class="form-control"
+                               min="1" max="99" style="max-width:120px" />
+                        <span asp-validation-for="Quantity" class="text-danger small"></span>
+                    </div>
+
+                    <hr class="my-3" />
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label asp-for="CustomerName" class="form-label">Full Name</label>
+                            <input asp-for="CustomerName" class="form-control"
+                                   placeholder="Jane Doe" />
+                            <span asp-validation-for="CustomerName" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label asp-for="CustomerEmail" class="form-label">Email Address</label>
+                            <input asp-for="CustomerEmail" type="email" class="form-control"
+                                   placeholder="jane@email.com" />
+                            <span asp-validation-for="CustomerEmail" class="text-danger small"></span>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="CustomerPhone" class="form-label">Phone Number</label>
+                        <input asp-for="CustomerPhone" type="tel" class="form-control"
+                               placeholder="082 123 4567" />
+                        <span asp-validation-for="CustomerPhone" class="text-danger small"></span>
+                    </div>
+
+                    <div class="mb-4">
+                        <label asp-for="Address" class="form-label">Delivery Address</label>
+                        <textarea asp-for="Address" class="form-control" rows="2"
+                                  placeholder="123 Main Street, Johannesburg, 2000"></textarea>
+                        <span asp-validation-for="Address" class="text-danger small"></span>
+                    </div>
+
+                    <div class="d-flex justify-content-between align-items-center">
+                        <a asp-action="Index" class="btn btn-outline-secondary">
+                            <i class="bi bi-arrow-left me-1"></i>Cancel
+                        </a>
+                        <button type="submit" class="btn btn-primary px-4">
+                            <i class="bi bi-check-circle me-1"></i>
+                            Place Order — R@Model.TotalAmount.ToString("N2")
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    @{
+        await Html.RenderPartialAsync("_ValidationScriptsPartial");
+    }
+}

@@ -10,5 +10,6 @@ namespace ABCRetail.OrderSystem.Interfaces
         Task DeleteCustomerAsync(string partitionKey, string rowKey);
         Task<CustomerProfile?> GetCustomerAsync(string partitionKey, string rowKey);
         Task UpdateCustomerAsync(CustomerProfile customer);
+        Task<CustomerProfile?> GetCustomerByEmailAsync(string email);
     }
 }

@@ -1,15 +1,18 @@
 ﻿using Azure.Data.Tables;
 using ABCRetail.OrderSystem.Interfaces;
 using ABCRetail.OrderSystem.Models;
+using Microsoft.Extensions.Logging;
 
 namespace ABCRetail.OrderSystem.Services
 {
     public class TableStorageService : ITableStorageService
     {
         private readonly TableClient _tableClient;
+        private readonly ILogger<TableStorageService> _logger;
 
-        public TableStorageService(string connectionString)
+        public TableStorageService(string connectionString, ILogger<TableStorageService> logger)
         {
+            _logger = logger;
             var serviceClient = new TableServiceClient(connectionString);
             _tableClient = serviceClient.GetTableClient("CustomerProfiles");
             _tableClient.CreateIfNotExists();
@@ -50,6 +53,24 @@ namespace ABCRetail.OrderSystem.Services
         public async Task UpdateCustomerAsync(CustomerProfile customer)
         {
             await _tableClient.UpdateEntityAsync(customer, Azure.ETag.All, TableUpdateMode.Replace);
+        }
+
+
+        public async Task<CustomerProfile?> GetCustomerByEmailAsync(string email)
+        {
+            if (string.IsNullOrEmpty(email)) return null;
+            try
+            {
+                await foreach (var c in _tableClient.QueryAsync<CustomerProfile>(
+                    c => c.Email == email))
+                    return c;
+                return null;
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error querying customer by email {Email}.", email);
+                return null;
+            }
         }
     }
 }

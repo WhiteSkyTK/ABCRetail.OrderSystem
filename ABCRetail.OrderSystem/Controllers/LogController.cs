@@ -1,6 +1,7 @@
 ﻿using ABCRetail.OrderSystem.Interfaces;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using System.IO.Compression;
 
 namespace ABCRetail.OrderSystem.Controllers
 {
@@ -96,6 +97,41 @@ namespace ABCRetail.OrderSystem.Controllers
                 TempData["Error"] = "Could not delete the log file.";
             }
             return RedirectToAction(nameof(Index));
+        }
+
+        public async Task<IActionResult> DownloadAll()
+        {
+            try
+            {
+                var logs = await _fileStorageService.ListLogsAsync();
+                if (!logs.Any()) { TempData["Error"] = "No logs to download."; return RedirectToAction(nameof(Index)); }
+
+                using var zip = new System.IO.Compression.ZipArchive(
+                    Response.BodyWriter.AsStream(leaveOpen: true),
+                    System.IO.Compression.ZipArchiveMode.Create, leaveOpen: true);
+
+                Response.ContentType = "application/zip";
+                Response.Headers.Add("Content-Disposition", "attachment; filename=ABCRetail_Logs.zip");
+
+                foreach (var name in logs)
+                {
+                    try
+                    {
+                        var entry = zip.CreateEntry(name);
+                        var stream = await _fileStorageService.DownloadLogAsync(name);
+                        using var entryStream = entry.Open();
+                        await stream.CopyToAsync(entryStream);
+                    }
+                    catch { /* skip unreadable files */ }
+                }
+                return new EmptyResult();
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error downloading all logs.");
+                TempData["Error"] = "Could not download logs.";
+                return RedirectToAction(nameof(Index));
+            }
         }
     }
 }

@@ -1,0 +1,133 @@
+﻿@model IEnumerable<ABCRetail.OrderSystem.Models.Order>
+@{
+    ViewData["Title"] = "Order Management";
+    var pending = Model.Count(o => o.Status == "Pending");
+    var processed = Model.Count(o => o.Status == "Processed");
+}
+
+<div class="section-header fade-up">
+    <div>
+        <h2><i class="bi bi-receipt me-2" style="color:var(--azure-blue)"></i>Order Management</h2>
+        <p>@Model.Count() total — @pending pending, @processed processed</p>
+    </div>
+    <a asp-controller="Order" asp-action="Index" class="btn btn-outline-secondary btn-sm">
+        <i class="bi bi-terminal me-1"></i>View Queue
+    </a>
+</div>
+
+<!-- Summary cards -->
+<div class="row g-3 mb-4 fade-up-1">
+    <div class="col-6 col-md-3">
+        <div class="stat-card blue">
+            <div class="stat-number">@Model.Count()</div>
+            <div class="stat-label">Total Orders</div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="stat-card amber">
+            <div class="stat-number">@pending</div>
+            <div class="stat-label">Pending</div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="stat-card green">
+            <div class="stat-number">@processed</div>
+            <div class="stat-label">Processed</div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="stat-card blue">
+            <div class="stat-number">
+                R@(Model.Sum(o => o.TotalAmount).ToString("N0"))
+            </div>
+            <div class="stat-label">Total Revenue</div>
+        </div>
+    </div>
+</div>
+
+@if (!Model.Any())
+{
+    <div class="card text-center py-5">
+        <i class="bi bi-inbox" style="font-size:3rem;color:var(--text-muted);opacity:.4"></i>
+        <p class="mt-3 text-muted">No orders yet. They appear here when customers buy from the shop.</p>
+    </div>
+}
+else
+{
+    <div class="card" data-aos="fade-up">
+        <div class="card-body p-0">
+            <table class="table table-hover mb-0">
+                <thead>
+                    <tr>
+                        <th>Order ID</th>
+                        <th>Customer</th>
+                        <th>Product</th>
+                        <th>Qty</th>
+                        <th>Total</th>
+                        <th>Date</th>
+                        <th>Status</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var order in Model)
+                    {
+                        <tr>
+                            <td>
+                                <code style="font-size:.78rem">@order.OrderId</code>
+                            </td>
+                            <td>
+                                <div class="fw-semibold" style="font-size:.88rem">
+                                    @order.CustomerName
+                                </div>
+                                <div class="text-muted" style="font-size:.75rem">
+                                    @order.CustomerEmail
+                                </div>
+                            </td>
+                            <td style="font-size:.88rem">@order.ProductName</td>
+                            <td>@order.Quantity</td>
+                            <td class="fw-bold" style="color:var(--azure-blue)">
+                                R@order.TotalAmount.ToString("N2")
+                            </td>
+                            <td class="text-muted" style="font-size:.78rem;white-space:nowrap">
+                                @order.Timestamp?.ToString("dd MMM yyyy")
+                            </td>
+                            <td>
+                                @if (order.Status == "Pending")
+                                {
+                                    <span class="status-badge warn">Pending</span>
+                                }
+                                else if (order.Status == "Processed")
+                                {
+                                    <span class="status-badge live">Processed</span>
+                                }
+                                else
+                                {
+                                    <span class="status-badge info">@order.Status</span>
+                                }
+                            </td>
+                            <td>
+                                @if (order.Status == "Pending")
+                                {
+                                    <form asp-action="ProcessOrder" method="post" class="d-inline"
+                                          onsubmit="return confirm('Mark @order.OrderId as processed?')">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="orderId" value="@order.OrderId" />
+                                        <input type="hidden" name="rowKey" value="@order.RowKey" />
+                                        <button type="submit" class="btn btn-sm btn-primary">
+                                            <i class="bi bi-check2 me-1"></i>Process
+                                        </button>
+                                    </form>
+                                }
+                                else
+                                {
+                                    <span class="text-muted small">Done</span>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+}

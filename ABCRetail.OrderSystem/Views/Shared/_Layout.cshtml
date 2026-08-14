@@ -16,7 +16,7 @@
     <header>
         <nav class="navbar navbar-expand-md navbar-dark">
             <div class="container">
-                <a class="navbar-brand" asp-controller="Home" asp-action="Index">
+                <a class="navbar-brand" asp-controller="Storefront" asp-action="Index">
                     <i class="bi bi-cloud-fill"></i>
                     ABC Retail
                     <span class="brand-badge">Cloud</span>
@@ -30,42 +30,16 @@
                 </button>
 
                 <div class="collapse navbar-collapse" id="mainNav">
-                    <ul class="navbar-nav ms-auto gap-1">
-                        <li class="nav-item">
-                            <a class="nav-link" asp-controller="Home" asp-action="Index">
-                                <i class="bi bi-speedometer2 me-1"></i>Dashboard
-                            </a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link" asp-controller="Storefront" asp-action="Index">
-                                <i class="bi bi-shop me-1"></i>Shop
-                            </a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link" asp-controller="Customer" asp-action="Index">
-                                <i class="bi bi-people me-1"></i>Customers
-                            </a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link" asp-controller="Image" asp-action="Index">
-                                <i class="bi bi-image me-1"></i>Products
-                            </a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link" asp-controller="Order" asp-action="Index">
-                                <i class="bi bi-box-seam me-1"></i>Orders
-                                <span class="queue-pulse"
-                                      data-bs-toggle="tooltip"
-                                      title="Queue active"></span>
-                            </a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link" asp-controller="Log" asp-action="Index">
-                                <i class="bi bi-journal-text me-1"></i>Logs
-                            </a>
-                        </li>
+                    <ul class="navbar-nav ms-auto gap-1 align-items-center">
+
                         @if (User.IsInRole("Admin"))
                         {
+                            <!-- ADMIN NAV -->
+                            <li class="nav-item">
+                                <a class="nav-link" asp-controller="Home" asp-action="Index">
+                                    <i class="bi bi-speedometer2 me-1"></i>Dashboard
+                                </a>
+                            </li>
                             <li class="nav-item">
                                 <a class="nav-link" asp-controller="AdminProduct" asp-action="Index">
                                     <i class="bi bi-grid me-1"></i>Products
@@ -76,12 +50,81 @@
                                     <i class="bi bi-receipt me-1"></i>Orders
                                 </a>
                             </li>
+                            <li class="nav-item">
+                                <a class="nav-link" asp-controller="Customer" asp-action="Index">
+                                    <i class="bi bi-people me-1"></i>Customers
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link" asp-controller="Image" asp-action="Index">
+                                    <i class="bi bi-images me-1"></i>Gallery
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link" asp-controller="Order" asp-action="Index">
+                                    <i class="bi bi-box-seam me-1"></i>Queue
+                                    <span class="queue-pulse" title="Queue active"></span>
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link" asp-controller="Log" asp-action="Index">
+                                    <i class="bi bi-journal-text me-1"></i>Logs
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link" asp-controller="AdminProduct" asp-action="SeasonalEvents">
+                                    <i class="bi bi-stars me-1"></i>Events
+                                </a>
+                            </li>
                         }
+                        else
+                        {
+                            <!-- CUSTOMER NAV -->
+                            <li class="nav-item">
+                                <a class="nav-link" asp-controller="Storefront" asp-action="Index">
+                                    <i class="bi bi-shop me-1"></i>Shop
+                                </a>
+                            </li>
+                            @if (User.Identity?.IsAuthenticated == true)
+                            {
+                                <li class="nav-item">
+                                    <a class="nav-link" asp-controller="Storefront" asp-action="MyOrders">
+                                        <i class="bi bi-bag-check me-1"></i>My Orders
+                                    </a>
+                                </li>
+                            }
+                            <!-- Cart with item count -->
+                            <li class="nav-item">
+                                <a class="nav-link position-relative" asp-controller="Cart" asp-action="Index">
+                                    <i class="bi bi-cart3 me-1"></i>Cart
+                                    @{
+                                        var cartJson = Context.Session.GetString("ABCRetail_Cart");
+                                        int cartCount = 0;
+                                        if (!string.IsNullOrEmpty(cartJson))
+                                        {
+                                            var cartItems = System.Text.Json.JsonSerializer
+                                            .Deserialize<List<ABCRetail.OrderSystem.Models.CartItem>>(cartJson);
+                                            cartCount = cartItems?.Sum(i => i.Quantity) ?? 0;
+                                        }
+                                    }
+                                    @if (cartCount > 0)
+                                    {
+                                        <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill"
+                                              style="background:var(--azure-blue);font-size:.65rem">
+                                            @cartCount
+                                        </span>
+                                    }
+                                </a>
+                            </li>
+                        }
+
+                        <!-- Auth section — all users -->
                         @if (User.Identity?.IsAuthenticated == true)
                         {
-                            <li class="nav-item d-flex align-items-center ms-2">
-                                <span class="nav-link text-white-50" style="font-size:.8rem">
-                                    <i class="bi bi-person-circle me-1"></i>@User.Identity.Name
+                            <li class="nav-item d-flex align-items-center ms-1">
+                                <span class="nav-link text-white-50" style="font-size:.8rem;padding:.45rem .5rem !important">
+                                    <i class="bi bi-person-circle me-1"></i>
+                                    @User.Identity.Name
                                     @if (User.IsInRole("Admin"))
                                     {
                                         <span class="status-badge info ms-1">Admin</span>
@@ -91,8 +134,8 @@
                             <li class="nav-item">
                                 <form asp-controller="Account" asp-action="Logout" method="post">
                                     @Html.AntiForgeryToken()
-                                    <button type="submit" class="btn btn-sm btn-outline-light ms-1">
-                                        <i class="bi bi-box-arrow-right me-1"></i>Logout
+                                    <button type="submit" class="btn btn-sm btn-outline-light">
+                                        <i class="bi bi-box-arrow-right"></i>
                                     </button>
                                 </form>
                             </li>
@@ -102,6 +145,12 @@
                             <li class="nav-item">
                                 <a class="nav-link" asp-controller="Account" asp-action="Login">
                                     <i class="bi bi-box-arrow-in-right me-1"></i>Login
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="btn btn-primary btn-sm ms-1"
+                                   asp-controller="Account" asp-action="Register">
+                                    Register
                                 </a>
                             </li>
                         }
@@ -162,5 +211,32 @@
     </script>
 
     @await RenderSectionAsync("Scripts", required: false)
+
+    <!-- Global Confirm Modal — no Chrome popups -->
+    <div class="modal fade" id="confirmModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered modal-sm">
+            <div class="modal-content border-0 shadow-lg" style="border-radius:var(--r)">
+                <div class="modal-header border-0 pb-1">
+                    <h6 class="modal-title fw-bold">
+                        <i class="bi bi-exclamation-triangle me-2" style="color:var(--danger)"></i>
+                        Confirm Action
+                    </h6>
+                    <button type="button" class="btn-close btn-sm" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body pt-1">
+                    <p id="confirmMessage" class="text-muted mb-0" style="font-size:.9rem"></p>
+                </div>
+                <div class="modal-footer border-0 pt-1 gap-2">
+                    <button type="button" class="btn btn-outline-secondary btn-sm"
+                            data-bs-dismiss="modal">
+                        Cancel
+                    </button>
+                    <button type="button" class="btn btn-danger btn-sm" id="confirmBtn">
+                        <i class="bi bi-check2 me-1"></i>Confirm
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
 </body>
 </html>

@@ -36,5 +36,8 @@ namespace ABCRetail.OrderSystem.Models
         [Phone(ErrorMessage = "Please enter a valid phone number.")]
         [StringLength(20, ErrorMessage = "Phone number cannot exceed 20 characters.")]
         public string PhoneNumber { get; set; } = string.Empty;
+
+        public string PasswordHash { get; set; } = string.Empty;
+        public string Role { get; set; } = "Customer";   // Customer or Admin
     }
 }

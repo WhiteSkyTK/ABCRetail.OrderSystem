@@ -1,0 +1,105 @@
+﻿@model IEnumerable<ABCRetail.OrderSystem.Models.SeasonalEvent>
+@{
+    ViewData["Title"] = "Seasonal Events";
+}
+
+<div class="section-header fade-up">
+    <div>
+        <h2><i class="bi bi-stars me-2" style="color:var(--azure-blue)"></i>Seasonal Events</h2>
+        <p>Manage promotional banners shown on the customer storefront</p>
+    </div>
+    <a asp-action="CreateEvent" class="btn btn-primary">
+        <i class="bi bi-plus-circle me-1"></i>New Event
+    </a>
+</div>
+
+@if (!Model.Any())
+{
+    <div class="card text-center py-5 fade-up">
+        <i class="bi bi-calendar-event" style="font-size:3rem;opacity:.3;color:var(--text-muted)"></i>
+        <p class="mt-3 text-muted">No events yet. Add a Christmas, Black Friday, or heritage day event.</p>
+        <a asp-action="CreateEvent" class="btn btn-primary btn-sm" style="width:fit-content;margin:0 auto">
+            Create first event
+        </a>
+    </div>
+}
+else
+{
+    <div class="d-flex flex-column gap-3">
+        @foreach (var evt in Model)
+        {
+            <div class="card fade-up">
+                <!-- Preview banner -->
+                <div class="event-banner theme-@evt.Theme rounded-top mb-0"
+                     style="border-radius:var(--r) var(--r) 0 0">
+                    <div>
+                        <p class="event-title">@evt.Title</p>
+                        <p class="event-slogan">@evt.Slogan</p>
+                    </div>
+                    @if (evt.DiscountPercent > 0)
+                    {
+                        <div class="discount-badge">@(evt.DiscountPercent)% OFF</div>
+                    }
+                    <span class="event-badge ms-auto">@evt.BadgeText</span>
+                </div>
+
+                <!-- Controls -->
+                <div class="card-body py-2">
+                    <div class="row align-items-center g-2">
+                        <div class="col-12 col-md-6">
+                            <div class="text-muted" style="font-size:.8rem">
+                                <i class="bi bi-calendar-range me-1"></i>
+                                @evt.StartDate.ToString("dd MMM yyyy") —
+                                @evt.EndDate.ToString("dd MMM yyyy")
+                                &nbsp;&bull;&nbsp;
+                                @if (evt.IsCurrentlyRunning)
+                                {
+                                    <span class="status-badge live">LIVE NOW</span>
+                                }
+                                else if (evt.IsActive && evt.StartDate > DateTimeOffset.UtcNow)
+                                {
+                                    <span class="status-badge info">Scheduled</span>
+                                }
+                                else
+                                {
+                                    <span class="status-badge warn">
+                                        @(evt.IsActive ? "Ended" : "Inactive")
+                                    </span>
+                                }
+                            </div>
+                        </div>
+                        <div class="col-12 col-md-6 d-flex gap-2 justify-content-md-end flex-wrap">
+                            <!-- Toggle Active -->
+                            <form asp-action="ToggleEvent" method="post" class="d-inline">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="id" value="@evt.RowKey" />
+                                <input type="hidden" name="isActive" value="@(!evt.IsActive)" />
+                                <button type="submit"
+                                        class="btn btn-sm @(evt.IsActive ? "btn-outline-warning" : "btn-outline-success")">
+                                    <i class="bi bi-@(evt.IsActive ? "pause" : "play") me-1"></i>
+                                    @(evt.IsActive ? "Deactivate" : "Activate")
+                                </button>
+                            </form>
+
+                            <a asp-action="EditEvent" asp-route-id="@evt.RowKey"
+                               class="btn btn-sm btn-outline-secondary">
+                                <i class="bi bi-pencil me-1"></i>Edit
+                            </a>
+
+                            <form id="evtDel_@evt.RowKey" asp-action="DeleteEvent" method="post">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="id" value="@evt.RowKey" />
+                                <button type="button"
+                                        onclick="confirmAction('evtDel_@evt.RowKey',
+                                                    'Delete the event \" @evt.Title\"?')"
+                                        class="btn btn-sm btn-outline-danger">
+                                    <i class="bi bi-trash"></i>
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+}

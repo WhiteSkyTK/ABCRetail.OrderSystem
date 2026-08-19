@@ -1,0 +1,148 @@
+﻿@model ABCRetail.OrderSystem.Models.Product
+@{
+    ViewData["Title"] = Model.Name;
+    var imgUrl = ViewBag.ImageUrl as string ?? "";
+}
+
+<nav aria-label="breadcrumb" class="mb-3 fade-up">
+    <ol class="breadcrumb" style="font-size:.85rem">
+        <li class="breadcrumb-item">
+            <a asp-controller="Storefront" asp-action="Index">Shop</a>
+        </li>
+        <li class="breadcrumb-item">
+            <a asp-controller="Storefront" asp-action="Index"
+               asp-route-category="@Model.Category">
+                @Model.Category
+            </a>
+        </li>
+        <li class="breadcrumb-item active">@Model.Name</li>
+    </ol>
+</nav>
+
+<div class="row g-4">
+
+    <!-- Image -->
+    <div class="col-md-5" data-aos="fade-right">
+        <div style="border-radius:var(--r);overflow:hidden;
+                    background:var(--bg-page);aspect-ratio:1">
+            @if (!string.IsNullOrEmpty(imgUrl))
+            {
+                <img src="@imgUrl" alt="@Model.Name"
+                     style="width:100%;height:100%;object-fit:cover" />
+            }
+            else
+            {
+                <div class="d-flex align-items-center justify-content-center h-100">
+                    <i class="bi bi-image"
+                       style="font-size:4rem;opacity:.2;color:var(--text-muted)"></i>
+                </div>
+            }
+        </div>
+    </div>
+
+    <!-- Info -->
+    <div class="col-md-7" data-aos="fade-left">
+        <span class="status-badge info mb-2 d-inline-block">@Model.Category</span>
+        <h1 class="fw-bold mb-2" style="font-size:1.6rem;letter-spacing:-.4px">
+            @Model.Name
+        </h1>
+
+        @if (!string.IsNullOrEmpty(Model.Description))
+        {
+            <p class="text-muted mb-3" style="line-height:1.6">@Model.Description</p>
+        }
+
+        @{
+            var dmap = ViewBag.DiscountMap as Dictionary<string, int> ?? new();
+            bool hasDiscount = dmap.TryGetValue(Model.RowKey, out int pct);
+            double finalPrice = hasDiscount ? Model.Price * (1 - pct / 100.0) : Model.Price;
+        }
+        <div class="mb-3">
+            @if (hasDiscount)
+            {
+                <div class="d-flex align-items-center gap-2 mb-1">
+                    <span class="text-muted text-decoration-line-through" style="font-size:1.1rem">
+                        R@(Model.Price.ToString("N2"))
+                    </span>
+                    <span class="status-badge" style="background:var(--danger-bg);color:var(--danger)">
+                        -@(pct)%
+                    </span>
+                </div>
+            }
+            <span class="fw-bold" style="font-size:2rem;color:var(--azure-blue);letter-spacing:-1px">
+                R@(finalPrice.ToString("N2"))
+            </span>
+        </div>
+
+        @if (Model.StockQuantity > 0)
+        {
+            <div class="mb-3">
+                <span class="status-badge live">
+                    @Model.StockQuantity unit@(Model.StockQuantity == 1 ? "" : "s") available
+                </span>
+            </div>
+
+            <div class="d-flex gap-3 mb-4 align-items-start">
+                <!-- Quantity selector -->
+                <div style="width:110px">
+                    <label class="form-label" style="font-size:.82rem">Qty</label>
+                    <input type="number" id="detailQty"
+                           value="1" min="1" max="@Model.StockQuantity"
+                           class="form-control text-center" />
+                </div>
+
+                <!-- Add to Cart -->
+                <div class="flex-grow-1">
+                    <label class="form-label" style="font-size:.82rem">&nbsp;</label>
+                    <form asp-controller="Cart" asp-action="Add" method="post">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="productId" value="@Model.RowKey" />
+                        <input type="hidden" name="quantity" id="cartQtyInput" value="1" />
+                        <div class="d-flex gap-2">
+                            <button type="submit"
+                                    class="btn btn-outline-primary flex-grow-1"
+                                    onclick="document.getElementById('cartQtyInput').value =
+                                                 document.getElementById('detailQty').value">
+                                <i class="bi bi-cart-plus me-1"></i>Add to Cart
+                            </button>
+                            <a asp-controller="Storefront" asp-action="Checkout"
+                               asp-route-productId="@Model.RowKey"
+                               class="btn btn-primary">
+                                Buy Now
+                            </a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        }
+        else
+        {
+            <div class="mb-4">
+                <span class="status-badge"
+                      style="background:var(--danger-bg);color:var(--danger);font-size:.9rem">
+                    <i class="bi bi-x-circle me-1"></i>Out of Stock
+                </span>
+                <p class="text-muted mt-2" style="font-size:.85rem">
+                    This product is currently unavailable. Check back soon.
+                </p>
+            </div>
+        }
+
+        <!-- Secure purchase info -->
+        <div class="tdata-success" style="font-size:.82rem">
+            <i class="bi bi-shield-check me-1"></i>
+            Secure purchase — encrypted payment, fast delivery across South Africa.
+        </div>
+
+        @if (User.IsInRole("Admin"))
+        {
+            <div class="mt-3 pt-3" style="border-top:1px solid var(--border)">
+                <a asp-controller="AdminProduct" asp-action="Edit"
+                   asp-route-id="@Model.RowKey"
+                   class="btn btn-outline-secondary btn-sm me-2">
+                    <i class="bi bi-pencil me-1"></i>Edit Product
+                </a>
+            </div>
+        }
+    </div>
+</div>

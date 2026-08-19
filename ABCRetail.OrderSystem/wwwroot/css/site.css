@@ -918,3 +918,52 @@ footer.footer {
             width: 100%;
         }
 }
+
+/* Fix image picker modal — backdrop was blocking clicks */
+#imagePickerModal {
+    z-index: 1060;
+}
+
+    #imagePickerModal .modal-dialog {
+        z-index: 1061;
+    }
+/* Gallery picker item hover */
+.gallery-pick-item:hover {
+    border: 2px solid var(--azure-blue) !important;
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-md);
+}
+
+.card-brand-row {
+    display: flex;
+    gap: .4rem;
+    flex-wrap: wrap;
+}
+
+.card-brand-badge {
+    width: 34px;
+    height: 20px;
+    background: #f8f9fa;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: .5rem;
+    font-weight: 800;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    flex-shrink: 0;
+}
+
+@media (max-width: 400px) {
+    .card-brand-badge {
+        width: 28px;
+        font-size: .42rem;
+    }
+}
+
+.status-badge.danger {
+    background: var(--danger-bg);
+    color: var(--danger);
+}

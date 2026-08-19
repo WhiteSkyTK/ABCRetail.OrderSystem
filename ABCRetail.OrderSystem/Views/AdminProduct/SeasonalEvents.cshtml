@@ -73,10 +73,7 @@ else
                             <form asp-action="ToggleEvent" method="post" class="d-inline">
                                 @Html.AntiForgeryToken()
                                 <input type="hidden" name="id" value="@evt.RowKey" />
-                                <input type="hidden" name="isActive" value="@(!evt.IsActive)" />
-                                <button type="submit"
-                                        class="btn btn-sm @(evt.IsActive ? "btn-outline-warning" : "btn-outline-success")">
-                                    <i class="bi bi-@(evt.IsActive ? "pause" : "play") me-1"></i>
+                                <button type="submit" class="btn btn-sm @(evt.IsActive ? "btn-outline-warning" : "btn-outline-success")">
                                     @(evt.IsActive ? "Deactivate" : "Activate")
                                 </button>
                             </form>
@@ -89,10 +86,9 @@ else
                             <form id="evtDel_@evt.RowKey" asp-action="DeleteEvent" method="post">
                                 @Html.AntiForgeryToken()
                                 <input type="hidden" name="id" value="@evt.RowKey" />
-                                <button type="button"
-                                        onclick="confirmAction('evtDel_@evt.RowKey',
-                                                    'Delete the event \" @evt.Title\"?')"
-                                        class="btn btn-sm btn-outline-danger">
+                                <button type="button" class="btn btn-sm btn-outline-danger"
+                                        data-confirm-form="evtDel_@evt.RowKey"
+                                        data-confirm-message="Delete the event &quot;@evt.Title&quot;?">
                                     <i class="bi bi-trash"></i>
                                 </button>
                             </form>

@@ -37,6 +37,6 @@ namespace ABCRetail.OrderSystem.Models
             ErrorMessage = "CVV must be 3 or 4 digits.")]
         public string CVV { get; set; } = string.Empty;
 
-        public decimal Total => Items.Sum(i => i.Total);
+        public double Total => Items.Sum(i => i.Total);
     }
 }

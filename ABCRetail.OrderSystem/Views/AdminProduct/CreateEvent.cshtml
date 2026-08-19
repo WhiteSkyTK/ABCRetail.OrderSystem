@@ -1,8 +1,7 @@
 ﻿@model ABCRetail.OrderSystem.Models.SeasonalEvent
 @{
     ViewData["Title"] = "New Seasonal Event";
-    var themes = ViewBag.Themes as List<(string Value, string Label)>
-                 ?? new List<(string, string)>();
+    var themes = ViewBag.Themes as Dictionary<string, string> ?? new();
 }
 
 <div class="row justify-content-center" data-aos="zoom-in">
@@ -36,18 +35,17 @@
                         </div>
                         <div class="col-12">
                             <label asp-for="Description" class="form-label">
-                                Description <span class="text-muted fw-normal">(optional)</span>
+                                Description <span class="text-muted fw-normal"></span>
                             </label>
                             <textarea asp-for="Description" class="form-control" rows="2"
                                       placeholder="Extra detail shown below the slogan"></textarea>
                         </div>
                         <div class="col-md-4">
                             <label asp-for="Theme" class="form-label">Theme / Colour</label>
-                            <select asp-for="Theme" class="form-select">
-                                @foreach (var t in themes)
-                                {
-                                    <option value="@t.Value">@t.Label</option>
-                                }
+                            <select asp-for="Theme"
+                                    asp-items="@(ViewBag.Themes as IEnumerable<SelectListItem>)"
+                                    class="form-select">
+                                <option value="">-- Select Theme --</option>
                             </select>
                         </div>
                         <div class="col-md-4">
@@ -72,6 +70,22 @@
                         <div class="col-md-6">
                             <label asp-for="EndDate" class="form-label">End Date</label>
                             <input asp-for="EndDate" type="datetime-local" class="form-control" />
+                        </div>
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label">Products on Discount</label>
+                        <div class="row g-2" style="max-height:200px;overflow-y:auto">
+                            @foreach (var p in ViewBag.AllProducts as List<Product>)
+                            {
+                                <div class="col-6 col-md-4">
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="checkbox" name="SelectedProductIds"
+                                               value="@p.RowKey" id="pid_@p.RowKey"
+                                               checked="@(Model.ProductIds.Contains(p.RowKey))" />
+                                        <label class="form-check-label" for="pid_@p.RowKey" style="font-size:.82rem">@p.Name</label>
+                                    </div>
+                                </div>
+                            }
                         </div>
                     </div>
 

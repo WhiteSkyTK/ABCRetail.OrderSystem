@@ -1,7 +1,7 @@
 ﻿@model IEnumerable<ABCRetail.OrderSystem.Models.CartItem>
 @{
     ViewData["Title"] = "Your Cart";
-    var total = ViewBag.Total as decimal? ?? 0;
+    var total = ViewBag.Total as double? ?? 0;
 }
 
 <div class="section-header fade-up">
@@ -94,10 +94,11 @@ else
                 </div>
             </div>
 
-            <form asp-action="Clear" method="post" class="mt-2">
+            <form id="clearCartForm" asp-action="Clear" method="post" class="mt-2">
                 @Html.AntiForgeryToken()
-                <button type="submit" class="btn btn-sm btn-outline-secondary"
-                        onclick="return confirm('Clear entire cart?')">
+                <button type="button" class="btn btn-sm btn-outline-secondary"
+                        data-confirm-form="clearCartForm"
+                        data-confirm-message="Clear your entire cart?">
                     <i class="bi bi-x-circle me-1"></i>Clear Cart
                 </button>
             </form>

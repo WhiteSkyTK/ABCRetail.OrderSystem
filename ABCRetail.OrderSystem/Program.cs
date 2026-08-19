@@ -1,10 +1,7 @@
-// Program.cs
 using ABCRetail.OrderSystem.Services;
 using ABCRetail.OrderSystem.Interfaces;
 
 var builder = WebApplication.CreateBuilder(args);
-
-// Add services to the container.
 builder.Services.AddControllersWithViews();
 
 builder.Services.AddSession(options =>
@@ -15,7 +12,6 @@ builder.Services.AddSession(options =>
     options.Cookie.SameSite = SameSiteMode.Lax;
 });
 
-// Cookie authentication — WIP: swap hardcoded users for Azure Table lookup later
 builder.Services.AddAuthentication("CookieAuth")
     .AddCookie("CookieAuth", options =>
     {
@@ -25,41 +21,34 @@ builder.Services.AddAuthentication("CookieAuth")
     });
 builder.Services.AddAuthorization();
 
-// Retrieve the connection string securely
-var connectionString = builder.Configuration.GetSection("AzureStorage")["ConnectionString"];
+// that's the exact bug that caused the ArgumentNullException earlier in this project.
+var connectionString = builder.Configuration["AzureStorage:ConnectionString"]
+    ?? throw new InvalidOperationException(
+        "AzureStorage:ConnectionString is not configured in appsettings.json / User Secrets.");
 
-// Add HttpClient for the whole application
 builder.Services.AddHttpClient();
-
-// Register the Storage Services so they can pull HttpClient automatically
-builder.Services.AddSingleton<ITableStorageService>(sp =>
-    new TableStorageService(
-        connectionString,
-        sp.GetRequiredService<ILogger<TableStorageService>>()));
-
-builder.Services.AddSingleton<IBlobStorageService>(
-    new BlobStorageService(connectionString));   // no logger needed here
-
-builder.Services.AddSingleton<IQueueStorageService>(
-    new QueueStorageService(connectionString));  // no logger needed here
-
-builder.Services.AddSingleton<IFileStorageService>(
-    new FileStorageService(connectionString));   // no logger needed here
-
-builder.Services.AddSingleton<IProductService>(sp =>
-    new ProductService(
-        connectionString,
-        sp.GetRequiredService<ILogger<ProductService>>()));
-
-builder.Services.AddSingleton<IOrderService>(
-    new OrderService(connectionString));
-builder.Services.AddSingleton<ISeasonalEventService>(new SeasonalEventService(connectionString));
 builder.Services.AddHttpClient("FunctionBridge");
-builder.Services.AddScoped<IFunctionBridgeService, FunctionBridgeService>();
+
+builder.Services.AddSingleton<ITableStorageService>(sp =>
+    new TableStorageService(connectionString, sp.GetRequiredService<ILogger<TableStorageService>>()));
+builder.Services.AddSingleton<IBlobStorageService>(new BlobStorageService(connectionString));
+builder.Services.AddSingleton<IQueueStorageService>(new QueueStorageService(connectionString));
+builder.Services.AddSingleton<IFileStorageService>(new FileStorageService(connectionString));
+builder.Services.AddSingleton<IProductService>(sp =>
+    new ProductService(connectionString, sp.GetRequiredService<ILogger<ProductService>>()));
+builder.Services.AddSingleton<IOrderService>(new OrderService(connectionString));
+builder.Services.AddScoped<ISeasonalEventService>(_ => new SeasonalEventService(connectionString));
+
+builder.Services.AddScoped<IFunctionBridgeService>(sp => new FunctionBridgeService(
+    sp.GetRequiredService<IHttpClientFactory>(),
+    sp.GetRequiredService<ILogger<FunctionBridgeService>>(),
+    sp.GetRequiredService<IConfiguration>(),
+    sp.GetRequiredService<IFileStorageService>()));
 
 var app = builder.Build();
 
-// Configure the HTTP request pipeline.
+await DataSeeder.SeedAsync(app.Services);
+
 if (!app.Environment.IsDevelopment())
 {
     app.UseExceptionHandler("/Home/Error");
@@ -68,9 +57,9 @@ if (!app.Environment.IsDevelopment())
 
 app.UseHttpsRedirection();
 app.UseRouting();
-app.UseAuthentication(); // reads the cookie first
-app.UseAuthorization();  // then checks if the user is allowed 
-app.UseSession();
+app.UseSession();          // before auth — session must exist by the time controllers run
+app.UseAuthentication();
+app.UseAuthorization();
 app.MapStaticAssets();
 
 app.MapControllerRoute(

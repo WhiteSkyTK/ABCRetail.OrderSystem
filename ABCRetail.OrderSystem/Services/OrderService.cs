@@ -35,17 +35,42 @@ namespace ABCRetail.OrderSystem.Services
         public async Task<List<Order>> GetOrdersByEmailAsync(string email)
         {
             var list = new List<Order>();
-            await foreach (var o in _tableClient.QueryAsync<Order>(
-                o => o.CustomerEmail == email))
+            await foreach (var o in _tableClient.QueryAsync<Order>(o => o.CustomerEmail == email))
                 list.Add(o);
-            return list;
+            return list.OrderByDescending(o => o.Timestamp).ToList();
         }
 
-        public async Task UpdateOrderStatusAsync(string rowKey, string status)
+        public async Task<Order?> GetOrderAsync(string rowKey)
         {
-            var order = await _tableClient.GetEntityAsync<Order>("Order", rowKey);
-            order.Value.Status = status;
-            await _tableClient.UpdateEntityAsync(order.Value, Azure.ETag.All, TableUpdateMode.Replace);
+            if (string.IsNullOrEmpty(rowKey)) return null;
+            try
+            {
+                var r = await _tableClient.GetEntityAsync<Order>("Order", rowKey);
+                return r.Value;
+            }
+            catch { return null; }
         }
+
+        public async Task UpdateOrderStatusAsync(string rowKey, string status, string? cancellationReason = null)
+        {
+            var order = await GetOrderAsync(rowKey);
+            if (order == null) return;
+            order.Status = status;
+            if (cancellationReason != null)
+                order.CancellationReason = cancellationReason;
+            await _tableClient.UpdateEntityAsync(order, Azure.ETag.All, TableUpdateMode.Replace);
+        }
+
+        public async Task UpdateOrderContactAsync(string rowKey, string phone, string address)
+        {
+            var order = await GetOrderAsync(rowKey);
+            if (order == null) return;
+            order.CustomerPhone = phone;
+            order.Address = address;
+            await _tableClient.UpdateEntityAsync(order, Azure.ETag.All, TableUpdateMode.Replace);
+        }
+
+        public async Task DeleteOrderAsync(string rowKey)
+            => await _tableClient.DeleteEntityAsync("Order", rowKey);
     }
 }

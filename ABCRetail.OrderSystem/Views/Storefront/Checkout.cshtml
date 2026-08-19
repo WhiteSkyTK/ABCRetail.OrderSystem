@@ -17,7 +17,7 @@
 
     <!-- LEFT: Order summary -->
     <div class="col-lg-4" data-aos="fade-right">
-        <div class="card">
+        <div class="card" style="position:sticky;top:80px">
             <div class="card-header">
                 <i class="bi bi-receipt me-2" style="color:var(--azure-blue)"></i>Order Summary
             </div>
@@ -34,14 +34,10 @@
                         <td class="text-muted">Unit Price</td>
                         <td class="fw-semibold text-end">R@(Model.UnitPrice.ToString("N2"))</td>
                     </tr>
-                    <tr>
-                        <td class="text-muted">Quantity</td>
-                        <td class="fw-semibold text-end">@Model.Quantity</td>
-                    </tr>
                     <tr class="table-active">
                         <td class="fw-bold">Total</td>
                         <td class="fw-bold text-end" style="color:var(--azure-blue);font-size:1.1rem">
-                            R@(Model.TotalAmount.ToString("N2"))
+                            <span id="totalDisplay">R@(Model.TotalAmount.ToString("N2"))</span>
                         </td>
                     </tr>
                 </table>
@@ -54,49 +50,48 @@
         </div>
     </div>
 
-    <!-- RIGHT: Customer details form -->
+    <!-- RIGHT: Details + Payment form -->
     <div class="col-lg-8" data-aos="fade-left">
-        <div class="card">
-            <div class="card-header">
-                <i class="bi bi-person-fill me-2" style="color:var(--azure-blue)"></i>
-                Your Details
-                <span class="text-muted fw-normal ms-2" style="font-size:.8rem">
-                    — No account needed, checkout as guest
-                </span>
-            </div>
-            <div class="card-body">
-                <form asp-action="Checkout" method="post">
-                    @Html.AntiForgeryToken()
+        <form asp-action="Checkout" method="post" id="checkoutForm">
+            @Html.AntiForgeryToken()
 
-                    <!-- Hidden fields -->
-                    <input type="hidden" asp-for="ProductId" />
-                    <input type="hidden" asp-for="ProductName" />
-                    <input type="hidden" asp-for="UnitPrice" />
-                    <input type="hidden" asp-for="ImageSasUrl" />
+            <input type="hidden" asp-for="ProductId" />
+            <input type="hidden" asp-for="ProductName" />
+            <input type="hidden" asp-for="UnitPrice" />
+            <input type="hidden" asp-for="ImageSasUrl" />
+            <span id="unitPriceVal" data-val="@Model.UnitPrice" style="display:none"></span>
 
-                    <div asp-validation-summary="ModelOnly" class="tdata-error mb-3"></div>
+            <div asp-validation-summary="ModelOnly" class="tdata-error mb-3"></div>
 
-                    <!-- Quantity -->
+            <!-- SECTION 1: Your Details -->
+            <div class="card mb-3">
+                <div class="card-header">
+                    <i class="bi bi-person-fill me-2" style="color:var(--azure-blue)"></i>
+                    Your Details
+                    <span class="text-muted fw-normal ms-2" style="font-size:.8rem">
+                        — No account needed, checkout as guest
+                    </span>
+                </div>
+                <div class="card-body">
                     <div class="mb-3">
                         <label asp-for="Quantity" class="form-label">Quantity</label>
-                        <input asp-for="Quantity" type="number" class="form-control"
-                               min="1" max="99" style="max-width:120px" />
+                        <input asp-for="Quantity" id="qtyInput" type="number" class="form-control"
+                               min="1" max="99" style="max-width:120px"
+                               oninput="updateCheckoutTotal()" />
                         <span asp-validation-for="Quantity" class="text-danger small"></span>
                     </div>
-
-                    <hr class="my-3" />
 
                     <div class="row">
                         <div class="col-md-6 mb-3">
                             <label asp-for="CustomerName" class="form-label">Full Name</label>
                             <input asp-for="CustomerName" class="form-control"
-                                   placeholder="Jane Doe" />
+                                   placeholder="Jane Doe" autocomplete="name" />
                             <span asp-validation-for="CustomerName" class="text-danger small"></span>
                         </div>
                         <div class="col-md-6 mb-3">
                             <label asp-for="CustomerEmail" class="form-label">Email Address</label>
                             <input asp-for="CustomerEmail" type="email" class="form-control"
-                                   placeholder="jane@email.com" />
+                                   placeholder="jane@email.com" autocomplete="email" />
                             <span asp-validation-for="CustomerEmail" class="text-danger small"></span>
                         </div>
                     </div>
@@ -104,29 +99,101 @@
                     <div class="mb-3">
                         <label asp-for="CustomerPhone" class="form-label">Phone Number</label>
                         <input asp-for="CustomerPhone" type="tel" class="form-control"
-                               placeholder="082 123 4567" />
+                               placeholder="082 123 4567" autocomplete="tel" />
                         <span asp-validation-for="CustomerPhone" class="text-danger small"></span>
                     </div>
 
-                    <div class="mb-4">
+                    <div class="mb-0">
                         <label asp-for="Address" class="form-label">Delivery Address</label>
                         <textarea asp-for="Address" class="form-control" rows="2"
-                                  placeholder="123 Main Street, Johannesburg, 2000"></textarea>
+                                  placeholder="123 Main Street, Johannesburg, 2000"
+                                  autocomplete="street-address"></textarea>
                         <span asp-validation-for="Address" class="text-danger small"></span>
                     </div>
-
-                    <div class="d-flex justify-content-between align-items-center">
-                        <a asp-action="Index" class="btn btn-outline-secondary">
-                            <i class="bi bi-arrow-left me-1"></i>Cancel
-                        </a>
-                        <button type="submit" class="btn btn-primary px-4">
-                            <i class="bi bi-check-circle me-1"></i>
-                            Pay R@(Model.TotalAmount.ToString("N2"))
-                        </button>
-                    </div>
-                </form>
+                </div>
             </div>
-        </div>
+
+            <!-- SECTION 2: Payment -->
+            <div class="card mb-3">
+                <div class="card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
+                    <span>
+                        <i class="bi bi-credit-card me-2" style="color:var(--azure-blue)"></i>
+                        Payment Details
+                    </span>
+                    <div class="card-brand-row">
+                        @foreach (var icon in new[] { "visa", "mastercard", "amex" })
+                        {
+                            <div class="card-brand-badge">@icon</div>
+                        }
+                    </div>
+                </div>
+                <div class="card-body">
+                    <div class="row g-3">
+                        <div class="col-12">
+                            <label asp-for="CardHolderName" class="form-label">Name on Card</label>
+                            <input asp-for="CardHolderName" class="form-control"
+                                   placeholder="JANE DOE" autocomplete="cc-name"
+                                   style="text-transform:uppercase;letter-spacing:.05em" />
+                            <span asp-validation-for="CardHolderName" class="text-danger small"></span>
+                        </div>
+                        <div class="col-12">
+                            <label asp-for="CardNumber" class="form-label">Card Number</label>
+                            <div class="input-group">
+                                <span class="input-group-text"><i class="bi bi-credit-card-2-front"></i></span>
+                                <input asp-for="CardNumber" class="form-control"
+                                       placeholder="1234 5678 9012 3456" autocomplete="cc-number"
+                                       inputmode="numeric" maxlength="19"
+                                       oninput="formatCardNumber(this)" />
+                            </div>
+                            <span asp-validation-for="CardNumber" class="text-danger small"></span>
+                        </div>
+                        <div class="col-6">
+                            <label asp-for="ExpiryDate" class="form-label">Expiry Date</label>
+                            <input asp-for="ExpiryDate" class="form-control"
+                                   placeholder="MM/YY" autocomplete="cc-exp"
+                                   inputmode="numeric" maxlength="5"
+                                   oninput="formatExpiry(this)" />
+                            <span asp-validation-for="ExpiryDate" class="text-danger small"></span>
+                        </div>
+                        <div class="col-6">
+                            <label asp-for="CVV" class="form-label">CVV</label>
+                            <input asp-for="CVV" class="form-control"
+                                   placeholder="123" autocomplete="cc-csc"
+                                   inputmode="numeric" maxlength="4" type="password" />
+                            <span asp-validation-for="CVV" class="text-danger small"></span>
+                        </div>
+                    </div>
+
+                    <div class="tdata-success mt-3" style="font-size:.78rem">
+                        <i class="bi bi-shield-lock me-1"></i>
+                        256-bit SSL encrypted — your card details are never stored.
+                    </div>
+                </div>
+            </div>
+
+            <div class="d-flex justify-content-between align-items-center">
+                <a asp-action="Index" class="btn btn-outline-secondary">
+                    <i class="bi bi-arrow-left me-1"></i>Cancel
+                </a>
+                <button type="submit" class="btn btn-primary px-4" id="payBtn"
+                        onclick="showPaymentProcessing()">
+                    <i class="bi bi-lock-fill me-1"></i>
+                    Pay <span id="payBtnAmount">R@(Model.TotalAmount.ToString("N2"))</span>
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Payment processing overlay -->
+<div id="payOverlay"
+     style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.6);
+            z-index:9999;align-items:center;justify-content:center">
+    <div class="card text-center p-4" style="min-width:280px;border-radius:var(--r)">
+        <div class="spinner-border mb-3"
+             style="color:var(--azure-blue);width:3rem;height:3rem;margin:0 auto"></div>
+        <h5 class="fw-bold mb-1">Processing Payment</h5>
+        <p class="text-muted mb-0" style="font-size:.85rem">Please do not close this page...</p>
     </div>
 </div>
 
@@ -134,4 +201,38 @@
     @{
         await Html.RenderPartialAsync("_ValidationScriptsPartial");
     }
+    <script>
+        window.addEventListener('pageshow', function () {
+            const overlay = document.getElementById('payOverlay');
+            if (overlay) overlay.style.display = 'none';
+            const btn = document.getElementById('payBtn');
+            if (btn) btn.disabled = false;
+        });
+
+        function formatCardNumber(el) {
+            let v = el.value.replace(/\D/g, '').slice(0, 16);
+            el.value = v.match(/.{1,4}/g)?.join(' ') ?? v;
+        }
+
+        function formatExpiry(el) {
+            let v = el.value.replace(/\D/g, '').slice(0, 4);
+            if (v.length >= 3) v = v.slice(0, 2) + '/' + v.slice(2);
+            el.value = v;
+        }
+
+        function showPaymentProcessing() {
+            const form = document.getElementById('checkoutForm');
+            if (!form.checkValidity()) return;
+            document.getElementById('payOverlay').style.display = 'flex';
+            document.getElementById('payBtn').disabled = true;
+        }
+
+        function updateCheckoutTotal() {
+            const qty   = parseInt(document.getElementById('qtyInput').value) || 1;
+            const unit  = parseFloat(document.getElementById('unitPriceVal').dataset.val);
+            const total = (qty * unit).toFixed(2);
+            document.getElementById('totalDisplay').textContent = 'R' + total;
+            document.getElementById('payBtnAmount').textContent = 'R' + total;
+        }
+    </script>
 }

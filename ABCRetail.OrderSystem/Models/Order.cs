@@ -19,7 +19,10 @@ namespace ABCRetail.OrderSystem.Models
         public string ProductId { get; set; } = string.Empty;
         public string ProductName { get; set; } = string.Empty;
         public int Quantity { get; set; }
-        public decimal TotalAmount { get; set; }
+        public double TotalAmount { get; set; }
         public string Status { get; set; } = "Pending";
+
+        public string CancellationReason { get; set; } = string.Empty;
     }
+
 }

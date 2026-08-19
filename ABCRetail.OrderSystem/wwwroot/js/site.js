@@ -24,18 +24,51 @@ function initActiveNav() {
     });
 }
 
-function confirmAction(formId, message) {
+document.addEventListener('click', function (e) {
+    const btn = e.target.closest('[data-confirm-form]');
+    if (!btn) return;
+    e.preventDefault();
+    const formId = btn.getAttribute('data-confirm-form');
+    const message = btn.getAttribute('data-confirm-message');
     document.getElementById('confirmMessage').textContent = message;
-    // Clone button to clear old listeners
     const oldBtn = document.getElementById('confirmBtn');
     const newBtn = oldBtn.cloneNode(true);
     oldBtn.parentNode.replaceChild(newBtn, oldBtn);
     newBtn.addEventListener('click', function () {
-        const modal = bootstrap.Modal.getInstance(document.getElementById('confirmModal'));
-        if (modal) modal.hide();
+        bootstrap.Modal.getInstance(document.getElementById('confirmModal'))?.hide();
         document.getElementById(formId).submit();
     });
     new bootstrap.Modal(document.getElementById('confirmModal')).show();
+});
+
+document.addEventListener('DOMContentLoaded', function () {
+    document.querySelectorAll('table[data-sortable]').forEach(initSortableTable);
+});
+
+function initSortableTable(table) {
+    table.querySelectorAll('thead th[data-sort]').forEach((th, colIndex) => {
+        th.style.cursor = 'pointer';
+        th.innerHTML += ' <i class="bi bi-arrow-down-up text-muted" style="font-size:.7em"></i>';
+        th.addEventListener('click', () => sortTableByColumn(table, th, colIndex));
+    });
+}
+
+function sortTableByColumn(table, th, colIndex) {
+    const type = th.getAttribute('data-sort') || 'text';
+    const tbody = table.querySelector('tbody');
+    const rows = Array.from(tbody.querySelectorAll('tr')).filter(r => r.children.length > colIndex);
+    const asc = th.getAttribute('data-sort-dir') !== 'asc';
+    table.querySelectorAll('thead th[data-sort]').forEach(h => h.removeAttribute('data-sort-dir'));
+    th.setAttribute('data-sort-dir', asc ? 'asc' : 'desc');
+
+    rows.sort((a, b) => {
+        let x = a.children[colIndex].textContent.trim();
+        let y = b.children[colIndex].textContent.trim();
+        if (type === 'number') { x = parseFloat(x.replace(/[^0-9.\-]/g, '')) || 0; y = parseFloat(y.replace(/[^0-9.\-]/g, '')) || 0; return asc ? x - y : y - x; }
+        if (type === 'date') { x = new Date(x).getTime() || 0; y = new Date(y).getTime() || 0; return asc ? x - y : y - x; }
+        return asc ? x.localeCompare(y) : y.localeCompare(x);
+    });
+    rows.forEach(r => tbody.appendChild(r));
 }
 
 // ============================================================

@@ -91,11 +91,11 @@ else
                                    class="btn btn-sm btn-outline-secondary me-1">
                                     <i class="bi bi-pencil"></i>
                                 </a>
-                                <form asp-action="Delete" asp-route-id="@p.RowKey"
-                                      method="post" class="d-inline"
-                                      onsubmit="return confirm('Delete @p.Name?')">
+                                <form id="prodDel_@p.RowKey" asp-action="Delete" asp-route-id="@p.RowKey" method="post" class="d-inline">
                                     @Html.AntiForgeryToken()
-                                    <button type="submit" class="btn btn-sm btn-outline-danger">
+                                    <button type="button" class="btn btn-sm btn-outline-danger"
+                                            data-confirm-form="prodDel_@p.RowKey"
+                                            data-confirm-message="Delete @p.Name? This cannot be undone.">
                                         <i class="bi bi-trash"></i>
                                     </button>
                                 </form>

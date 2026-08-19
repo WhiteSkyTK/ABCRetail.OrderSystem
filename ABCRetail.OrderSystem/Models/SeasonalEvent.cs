@@ -28,6 +28,10 @@ namespace ABCRetail.OrderSystem.Models
         public string BadgeText { get; set; } = "SALE";
         public int DiscountPercent { get; set; } = 0;
 
+        public string ProductIdsCsv { get; set; } = string.Empty;
+        [System.Text.Json.Serialization.JsonIgnore]
+        public List<string> ProductIds => ProductIdsCsv.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToList();
+
         public DateTimeOffset StartDate { get; set; } = DateTimeOffset.UtcNow;
         public DateTimeOffset EndDate { get; set; } = DateTimeOffset.UtcNow.AddDays(7);
         public bool IsActive { get; set; } = true;

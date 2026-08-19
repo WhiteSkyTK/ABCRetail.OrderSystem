@@ -68,6 +68,7 @@ namespace ABCRetail.OrderSystem.Controllers
                 customer.RowKey = Guid.NewGuid().ToString();
                 customer.PartitionKey = "RetailCustomer";
 
+                customer.CreatedDate = DateTimeOffset.UtcNow;
                 await _tableStorageService.AddCustomerAsync(customer);
                 await _functions.StoreCustomerAsync(
                 customer.FirstName, customer.LastName, customer.Email, customer.PhoneNumber);
@@ -111,20 +112,34 @@ namespace ABCRetail.OrderSystem.Controllers
         }
 
         // POST: /Customer/Edit
-        [HttpPost]
-        [ValidateAntiForgeryToken]
-        [Authorize(Roles = "Admin")]
+        [HttpPost, ValidateAntiForgeryToken, Authorize(Roles = "Admin")]
         public async Task<IActionResult> Edit(CustomerProfile customer)
         {
             ModelState.Remove(nameof(CustomerProfile.ETag));
             ModelState.Remove(nameof(CustomerProfile.Timestamp));
+            ModelState.Remove(nameof(CustomerProfile.PasswordHash));
+            ModelState.Remove(nameof(CustomerProfile.Role));
+            ModelState.Remove(nameof(CustomerProfile.CreatedDate));
 
             if (!ModelState.IsValid) return View(customer);
 
             try
             {
-                await _tableStorageService.UpdateCustomerAsync(customer);
-                TempData["Success"] = $"{customer.FirstName} {customer.LastName} updated.";
+                // Re-fetch the real record so PasswordHash/Role/CreatedDate survive the edit
+                var existing = await _tableStorageService.GetCustomerAsync("RetailCustomer", customer.RowKey);
+                if (existing == null)
+                {
+                    TempData["Error"] = "Customer not found.";
+                    return RedirectToAction(nameof(Index));
+                }
+
+                existing.FirstName = customer.FirstName;
+                existing.LastName = customer.LastName;
+                existing.Email = customer.Email;
+                existing.PhoneNumber = customer.PhoneNumber;
+
+                await _tableStorageService.UpdateCustomerAsync(existing);
+                TempData["Success"] = $"{existing.FirstName} {existing.LastName} updated.";
                 return RedirectToAction(nameof(Index));
             }
             catch (Exception ex)

@@ -111,49 +111,120 @@ else
                     </div>
 
                     <!-- Progress tracker -->
+                    @{
+                        var funMsg = order.Status switch
+                        {
+                            "Pending"    => "We're getting your order ready! ⏳",
+                            "Processing" => "Packing your order 📦",
+                            "Processed"  => "Ready to ship! ✅",
+                            "Shipped"    => "🚚 On its way to you!",
+                            "Delivered"  => "🎉 Delivered — enjoy!",
+                            _            => ""
+                        };
+                       
+                    }
                     <div class="mt-3 pt-2" style="border-top:1px solid var(--border)">
-                        @{
-                            var steps = new[]
-                            {
-                                ("Order Placed",  true),
-                                ("Processing",    order.Status != "Pending"),
-                                ("Processed",     order.Status is "Processed" or "Shipped"),
-                                ("Delivered",     order.Status == "Delivered")
-                                };
-                        }
-                        <div class="d-flex align-items-center gap-0">
-                            @for (int s = 0; s < steps.Length; s++)
-                            {
-                                bool done = steps[s].Item2;
-                                <div class="d-flex flex-column align-items-center"
-                                     style="flex:1;font-size:.7rem;text-align:center">
-                                    <div style="width:22px;height:22px;border-radius:50%;
-                                                            background:@(done ? "var(--success)" : "var(--border)");
-                                                            color:@(done ? "#fff" : "var(--text-muted)");
-                                                            display:flex;align-items:center;justify-content:center;
-                                                            font-size:.65rem;font-weight:700;flex-shrink:0">
-                                        @if (done)
-                                        {
-                                            <text>✓</text>
-                                        }
-                                        else
-                                        {
-
-                                            <text>@(s + 1)</text>
-                                        }
-                                    </div>
-                                    <span class="mt-1 d-none d-sm-block text-muted">
-                                        @steps[s].Item1
-                                    </span>
-                                </div>
-                                @if (s < steps.Length - 1)
+                        @if (order.Status == "Cancelled")
+                        {
+                            <div class="p-2 rounded" style="background:var(--danger-bg);border-left:3px solid var(--danger)">
+                                <strong style="color:var(--danger)"><i class="bi bi-x-circle me-1"></i>Cancelled</strong>
+                                @if (!string.IsNullOrEmpty(order.CancellationReason))
                                 {
-                                    <div style="flex:1;height:2px;
-                                                                background:@(steps[s + 1].Item2 ? "var(--success)" : "var(--border)")">
-                                    </div>
+                                    <div class="text-muted mt-1" style="font-size:.8rem">Reason: @order.CancellationReason</div>
                                 }
-                            }
-                        </div>
+                            </div>
+                        }
+                        else if (order.Status == "On Hold")
+                        {
+                            <div class="p-2 rounded" style="background:var(--warning-bg);border-left:3px solid var(--warning)">
+                                <strong style="color:var(--warning)"><i class="bi bi-pause-circle me-1"></i>On Hold</strong>
+                                <div class="text-muted mt-1" style="font-size:.8rem">Your order has been paused. We'll update you shortly.</div>
+                            </div>
+                        }
+                        else if (order.Status == "Issue")
+                        {
+                            <div class="p-2 rounded" style="background:var(--danger-bg);border-left:3px solid var(--danger)">
+                                <strong style="color:var(--danger)"><i class="bi bi-exclamation-triangle me-1"></i>Issue with Order</strong>
+                                <div class="text-muted mt-1" style="font-size:.8rem">Our team is looking into a problem with this order.</div>
+                            </div>
+                        }
+                        else
+                        {
+                            <p class="text-muted mb-2" style="font-size:.8rem">@funMsg</p>
+                            var steps = new[] { "Pending", "Processing", "Processed", "Shipped", "Delivered" };
+                            int curIdx = Array.IndexOf(steps, order.Status);
+                            if (curIdx < 0) curIdx = 0;
+                            <div class="d-flex align-items-center gap-0">
+                                @for (int s = 0; s < steps.Length; s++)
+                                {
+                                    bool done = s <= curIdx;
+                                    bool isShippingNow = s == 3 && order.Status == "Shipped";
+                                    <div class="d-flex flex-column align-items-center" style="flex:1;font-size:.65rem;text-align:center">
+                                        <div style="width:22px;height:22px;border-radius:50%;
+                                                    background:@(done ? "var(--success)" : "var(--border)");
+                                                    color:@(done ? "#fff" : "var(--text-muted)");
+                                                    display:flex;align-items:center;justify-content:center;
+                                                    font-size:.65rem;font-weight:700;flex-shrink:0">
+                                            @if (isShippingNow) { <text>🚚</text> }
+                                            else if (done) { <text>✓</text> }
+                                            else { <text>@(s + 1)</text> }
+                                        </div>
+                                        <span class="mt-1 d-none d-sm-block text-muted">
+                                            @(isShippingNow ? "Being Shipped" : steps[s])
+                                        </span>
+                                    </div>
+                                    @if (s < steps.Length - 1)
+                                    {
+                                        <div style="flex:1;height:2px;background:@(s < curIdx ? "var(--success)" : "var(--border)")"></div>
+                                    }
+                                }
+                            </div>
+                        }
+
+                        @if (order.Status is "Pending" or "Processing")
+                        {
+                            <div class="d-flex gap-2 mt-2">
+                                <button class="btn btn-sm btn-outline-secondary" type="button"
+                                        data-bs-toggle="collapse" data-bs-target="#editShip_@order.RowKey">
+                                    <i class="bi bi-pencil me-1"></i>Edit Shipping Info
+                                </button>
+                                <button class="btn btn-sm btn-outline-danger" type="button"
+                                        data-bs-toggle="collapse" data-bs-target="#cancelBox_@order.RowKey">
+                                    <i class="bi bi-x-circle me-1"></i>Cancel Order
+                                </button>
+                            </div>
+
+                            <div class="collapse mt-2" id="editShip_@order.RowKey">
+                                <form asp-action="UpdateOrderContact" method="post" class="p-3 rounded" style="background:var(--bg-page)">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="rowKey" value="@order.RowKey" />
+                                    <div class="row g-2">
+                                        <div class="col-md-5">
+                                            <label class="form-label" style="font-size:.78rem">Phone</label>
+                                            <input type="tel" name="phone" class="form-control form-control-sm" value="@order.CustomerPhone" />
+                                        </div>
+                                        <div class="col-md-7">
+                                            <label class="form-label" style="font-size:.78rem">Address</label>
+                                            <input type="text" name="address" class="form-control form-control-sm" value="@order.Address" />
+                                        </div>
+                                    </div>
+                                    <button type="submit" class="btn btn-sm btn-primary mt-2">Save Changes</button>
+                                </form>
+                            </div>
+
+                            <div class="collapse mt-2" id="cancelBox_@order.RowKey">
+                                <form asp-action="CancelOrder" method="post" class="p-3 rounded" style="background:var(--danger-bg)">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="rowKey" value="@order.RowKey" />
+                                    <label class="form-label" style="font-size:.78rem">Reason (optional)</label>
+                                    <input type="text" name="reason" class="form-control form-control-sm"
+                                           placeholder="e.g. Changed my mind, found it cheaper elsewhere..." />
+                                    <button type="submit" class="btn btn-sm btn-danger mt-2">
+                                        <i class="bi bi-x-circle me-1"></i>Confirm Cancellation
+                                    </button>
+                                </form>
+                            </div>
+                        }
                     </div>
 
                 </div>

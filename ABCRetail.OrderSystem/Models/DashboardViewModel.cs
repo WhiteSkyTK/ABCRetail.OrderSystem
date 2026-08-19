@@ -24,5 +24,7 @@ namespace ABCRetail.OrderSystem.Models
         public bool ImageError { get; set; }
         public bool QueueError { get; set; }
         public bool LogError { get; set; }
+
+        public List<SeasonalEvent> ActiveEvents { get; set; } = new();
     }
 }

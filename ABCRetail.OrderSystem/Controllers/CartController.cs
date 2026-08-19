@@ -39,17 +39,22 @@ namespace ABCRetail.OrderSystem.Controllers
         }
 
         // POST: /Cart/Add
-        [HttpPost]
-        [ValidateAntiForgeryToken]
+        [HttpPost, ValidateAntiForgeryToken]
         public async Task<IActionResult> Add(string productId, int quantity = 1)
         {
+            if (string.IsNullOrEmpty(productId))
+            {
+                TempData["Error"] = "Invalid product.";
+                return RedirectToAction("Index", "Storefront");
+            }
+
             var product = await _productService.GetProductAsync(productId);
             if (product == null)
             {
                 TempData["Error"] = "Product not found.";
                 return RedirectToAction("Index", "Storefront");
             }
-            if (product.StockQuantity < 1)
+            if (product.StockQuantity <= 0)
             {
                 TempData["Error"] = $"{product.Name} is out of stock.";
                 return RedirectToAction("Index", "Storefront");
@@ -57,27 +62,39 @@ namespace ABCRetail.OrderSystem.Controllers
 
             var cart = GetCart();
             var existing = cart.FirstOrDefault(i => i.ProductId == productId);
-            if (existing != null)
+            int alreadyInCart = existing?.Quantity ?? 0;
+            int totalWanted = alreadyInCart + quantity;
+
+            // Hard cap against physical stock
+            if (totalWanted > product.StockQuantity)
             {
-                int newQty = existing.Quantity + quantity;
-                if (newQty > product.StockQuantity)
+                int canAdd = product.StockQuantity - alreadyInCart;
+                if (canAdd <= 0)
                 {
-                    TempData["Error"] = $"Only {product.StockQuantity} available.";
-                    return RedirectToAction("Index", "Storefront");
+                    TempData["Error"] =
+                        $"You already have all {product.StockQuantity} available " +
+                        $"unit(s) of {product.Name} in your cart.";
                 }
-                existing.Quantity = newQty;
+                else
+                {
+                    TempData["Error"] =
+                        $"Only {canAdd} more unit(s) of {product.Name} can be added " +
+                        $"(stock: {product.StockQuantity}).";
+                }
+                return RedirectToAction("Index", "Storefront");
             }
+
+            if (existing != null)
+                existing.Quantity = totalWanted;
             else
-            {
                 cart.Add(new CartItem
                 {
                     ProductId = product.RowKey,
                     ProductName = product.Name,
                     ImageName = product.ImageName,
                     UnitPrice = product.Price,
-                    Quantity = Math.Min(quantity, product.StockQuantity)
+                    Quantity = quantity
                 });
-            }
 
             SaveCart(cart);
             TempData["Success"] = $"{product.Name} added to cart.";

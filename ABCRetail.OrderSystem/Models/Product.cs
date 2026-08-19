@@ -23,7 +23,7 @@ namespace ABCRetail.OrderSystem.Models
 
         [Required(ErrorMessage = "Price is required.")]
         [Range(0.01, 999999.99, ErrorMessage = "Price must be greater than 0.")]
-        public decimal Price { get; set; }
+        public double Price { get; set; }
 
         [Range(0, 99999, ErrorMessage = "Stock quantity must be 0 or more.")]
         public int StockQuantity { get; set; }

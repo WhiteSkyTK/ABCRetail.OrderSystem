@@ -138,5 +138,30 @@ namespace ABCRetail.OrderSystem.Controllers
                 return RedirectToAction(nameof(Index));
             }
         }
+
+        // POST: /Log/AddEntry
+        [HttpPost, ValidateAntiForgeryToken]
+        [Microsoft.AspNetCore.Authorization.Authorize(Roles = "Admin")]
+        public async Task<IActionResult> AddEntry(string category, string message)
+        {
+            if (string.IsNullOrWhiteSpace(message))
+            {
+                TempData["Error"] = "Message cannot be empty.";
+                return RedirectToAction(nameof(Index));
+            }
+            try
+            {
+                await _fileStorageService.AppendLogAsync(
+                    string.IsNullOrEmpty(category) ? "MANUAL" : category.ToUpper(),
+                    message);
+                TempData["Success"] = "Log entry added.";
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error adding manual log entry.");
+                TempData["Error"] = "Could not add log entry.";
+            }
+            return RedirectToAction(nameof(Index));
+        }
     }
 }

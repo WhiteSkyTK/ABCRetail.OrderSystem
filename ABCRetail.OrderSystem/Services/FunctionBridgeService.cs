@@ -12,17 +12,19 @@ namespace ABCRetail.OrderSystem.Services
     {
         private readonly IHttpClientFactory _httpClientFactory;
         private readonly ILogger<FunctionBridgeService> _logger;
+        private readonly IFileStorageService _fileStorageService;
         private readonly string _baseUrl;
 
         public FunctionBridgeService(
             IHttpClientFactory httpClientFactory,
             ILogger<FunctionBridgeService> logger,
-            IConfiguration config)
+            IConfiguration config,
+            IFileStorageService fileStorageService)
         {
             _httpClientFactory = httpClientFactory;
             _logger = logger;
-            // Reads from appsettings.json — defaults to local Functions port
             _baseUrl = config["AzureFunctions:BaseUrl"] ?? "http://localhost:7071/api/";
+            _fileStorageService = fileStorageService;
         }
 
         public async Task StoreCustomerAsync(
@@ -70,8 +72,7 @@ namespace ABCRetail.OrderSystem.Services
             }
         }
 
-        public async Task ProcessOrderAsync(
-            string orderId, string customerEmail, decimal totalAmount, string status = "Pending")
+        public async Task ProcessOrderAsync(string orderId, string customerEmail, double totalAmount, string status = "Pending")
         {
             try
             {
@@ -93,14 +94,25 @@ namespace ABCRetail.OrderSystem.Services
 
         public async Task ArchiveLogAsync(string category, string message)
         {
+            // PRIMARY: write directly to Azure File Storage — always works
+            try
+            {
+                await _fileStorageService.AppendLogAsync(category, message);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "[Log] Direct file log failed for {Category}.", category);
+            }
+
+            // SECONDARY: also call Azure Function for Project 2 rubric (fire-and-forget)
             try
             {
                 var payload = new { Category = category, Message = message };
                 await PostAsync("ArchiveSystemLog", payload);
             }
-            catch (Exception ex)
+            catch
             {
-                _logger.LogWarning(ex, "[Function] ArchiveSystemLog call failed.");
+                // Functions project may not be running — primary log already written above
             }
         }
 

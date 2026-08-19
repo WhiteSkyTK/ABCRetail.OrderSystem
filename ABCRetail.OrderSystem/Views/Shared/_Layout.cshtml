@@ -34,47 +34,90 @@
 
                         @if (User.IsInRole("Admin"))
                         {
-                            <!-- ADMIN NAV -->
+                            <!-- Dashboard -->
                             <li class="nav-item">
                                 <a class="nav-link" asp-controller="Home" asp-action="Index">
                                     <i class="bi bi-speedometer2 me-1"></i>Dashboard
                                 </a>
                             </li>
-                            <li class="nav-item">
-                                <a class="nav-link" asp-controller="AdminProduct" asp-action="Index">
-                                    <i class="bi bi-grid me-1"></i>Products
+
+                            <!-- Catalogue dropdown -->
+                            <li class="nav-item dropdown">
+                                <a class="nav-link dropdown-toggle" href="#"
+                                   role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                                    <i class="bi bi-grid me-1"></i>Catalogue
                                 </a>
+                                <ul class="dropdown-menu dropdown-menu-dark">
+                                    <li>
+                                        <a class="dropdown-item"
+                                           asp-controller="AdminProduct" asp-action="Index">
+                                            <i class="bi bi-box-seam me-2"></i>Products
+                                        </a>
+                                    </li>
+                                    <li>
+                                        <a class="dropdown-item"
+                                           asp-controller="Image" asp-action="Index">
+                                            <i class="bi bi-images me-2"></i>Gallery
+                                        </a>
+                                    </li>
+                                    <li>
+                                        <a class="dropdown-item"
+                                           asp-controller="AdminProduct" asp-action="SeasonalEvents">
+                                            <i class="bi bi-stars me-2"></i>Seasonal Events
+                                        </a>
+                                    </li>
+                                </ul>
                             </li>
-                            <li class="nav-item">
-                                <a class="nav-link" asp-controller="AdminProduct" asp-action="Orders">
-                                    <i class="bi bi-receipt me-1"></i>Orders
+
+                            <!-- Operations dropdown -->
+                            <li class="nav-item dropdown">
+                                <a class="nav-link dropdown-toggle" href="#"
+                                   role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                                    <i class="bi bi-gear me-1"></i>Operations
                                 </a>
+                                <ul class="dropdown-menu dropdown-menu-dark">
+                                    <li>
+                                        <a class="dropdown-item"
+                                           asp-controller="AdminProduct" asp-action="Orders">
+                                            <i class="bi bi-receipt me-2"></i>Orders
+                                        </a>
+                                    </li>
+                                    <li>
+                                        <a class="dropdown-item"
+                                           asp-controller="Order" asp-action="Index">
+                                            <i class="bi bi-box-seam me-2"></i>Queue
+                                            <span class="queue-pulse ms-1"></span>
+                                        </a>
+                                    </li>
+                                    <li>
+                                        <a class="dropdown-item"
+                                           asp-controller="Customer" asp-action="Index">
+                                            <i class="bi bi-people me-2"></i>Customers
+                                        </a>
+                                    </li>
+                                </ul>
                             </li>
-                            <li class="nav-item">
-                                <a class="nav-link" asp-controller="Customer" asp-action="Index">
-                                    <i class="bi bi-people me-1"></i>Customers
+
+                            <!-- System dropdown -->
+                            <li class="nav-item dropdown">
+                                <a class="nav-link dropdown-toggle" href="#"
+                                   role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                                    <i class="bi bi-journal me-1"></i>System
                                 </a>
-                            </li>
-                            <li class="nav-item">
-                                <a class="nav-link" asp-controller="Image" asp-action="Index">
-                                    <i class="bi bi-images me-1"></i>Gallery
-                                </a>
-                            </li>
-                            <li class="nav-item">
-                                <a class="nav-link" asp-controller="Order" asp-action="Index">
-                                    <i class="bi bi-box-seam me-1"></i>Queue
-                                    <span class="queue-pulse" title="Queue active"></span>
-                                </a>
-                            </li>
-                            <li class="nav-item">
-                                <a class="nav-link" asp-controller="Log" asp-action="Index">
-                                    <i class="bi bi-journal-text me-1"></i>Logs
-                                </a>
-                            </li>
-                            <li class="nav-item">
-                                <a class="nav-link" asp-controller="AdminProduct" asp-action="SeasonalEvents">
-                                    <i class="bi bi-stars me-1"></i>Events
-                                </a>
+                                <ul class="dropdown-menu dropdown-menu-dark">
+                                    <li>
+                                        <a class="dropdown-item"
+                                           asp-controller="Log" asp-action="Index">
+                                            <i class="bi bi-journal-text me-2"></i>Logs
+                                        </a>
+                                    </li>
+                                    <li>
+                                        <a class="dropdown-item"
+                                           asp-controller="Account" asp-action="Settings">
+                                            <i class="bi bi-person-gear me-2"></i>Account
+                                        </a>
+                                    </li>
+                                </ul>
                             </li>
                         }
                         else

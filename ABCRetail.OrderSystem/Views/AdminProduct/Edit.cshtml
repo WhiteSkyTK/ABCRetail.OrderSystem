@@ -16,7 +16,6 @@
                     @Html.AntiForgeryToken()
                     <input type="hidden" asp-for="RowKey" />
                     <input type="hidden" asp-for="PartitionKey" />
-                    <input type="hidden" asp-for="ImageName" />
 
                     <div asp-validation-summary="ModelOnly" class="tdata-error mb-3"></div>
 
@@ -60,19 +59,76 @@
                                    class="form-control" />
                             <span asp-validation-for="StockQuantity" class="text-danger small"></span>
                         </div>
+                        <!-- In the col-md-4 image column -->
                         <div class="col-md-4 mb-3">
-                            <label class="form-label">Replace Image</label>
-                            @if (!string.IsNullOrEmpty(currentImg))
+                            <label class="form-label">Product Image</label>
+
+                            <!-- Current image preview (Edit only) -->
+                            @if (ViewBag.CurrentImageUrl != null)
                             {
                                 <div class="mb-2">
-                                    <img src="@currentImg" alt="Current"
-                                         style="height:60px;border-radius:var(--r-sm);
-                                                    border:1px solid var(--border)" />
-                                    <small class="text-muted d-block">Current image</small>
+                                    <img src="@ViewBag.CurrentImageUrl" id="imagePreview"
+                                         style="width:100%;height:100px;object-fit:cover;
+                            border-radius:var(--r-sm);border:1px solid var(--border)" />
+                                    <small class="text-muted d-block">
+                                        Current: <span id="currentImageName">@((Model as ABCRetail.OrderSystem.Models.Product)?.ImageName)</span>
+                                    </small>
                                 </div>
                             }
-                            <input type="file" name="imageFile" class="form-control" accept="image/*" />
-                            <small class="text-muted">Leave blank to keep current image</small>
+                            else
+                            {
+                                <div id="imagePreviewWrap" class="mb-2" style="display:none">
+                                    <img id="imagePreview"
+                                         style="width:100%;height:100px;object-fit:cover;
+                            border-radius:var(--r-sm);border:1px solid var(--border)" />
+                                </div>
+                            }
+
+                            <!-- Hidden field that stores chosen image name -->
+                            <input type="hidden" name="SelectedImageName" id="selectedImageName"
+                                   value="@((Model as ABCRetail.OrderSystem.Models.Product)?.ImageName)" />
+                            <input type="hidden" name="ImageName" id="imageNameField"
+                                   value="@Model.ImageName" />
+
+                            <!-- Two options: pick from gallery or upload new -->
+                            <div class="d-flex gap-2 mb-2">
+                                <button type="button" class="btn btn-outline-secondary btn-sm flex-grow-1"
+                                        onclick="openImagePicker()">
+                                    <i class="bi bi-images me-1"></i>Pick from Gallery
+                                </button>
+                            </div>
+                            <div>
+                                <label class="form-label" style="font-size:.8rem">
+                                    Or upload new image
+                                </label>
+                                <input type="file" name="imageFile" id="imageFile"
+                                       class="form-control form-control-sm" accept="image/*"
+                                       onchange="previewUpload(this)" />
+                                <small class="text-muted">Uploading here also saves to the Gallery</small>
+                            </div>
+                        </div>
+
+                        <!-- Image Picker Modal -->
+                        <div class="modal fade" id="imagePickerModal" tabindex="-1"
+                             data-bs-backdrop="false" data-bs-keyboard="true">
+                            <div class="modal-dialog modal-lg modal-dialog-scrollable">
+                                <div class="modal-content">
+                                    <div class="modal-header">
+                                        <h5 class="modal-title fw-bold">
+                                            <i class="bi bi-images me-2"></i>Select from Gallery
+                                        </h5>
+                                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                    </div>
+                                    <div class="modal-body">
+                                        <div id="pickerGrid" class="row g-2">
+                                            <div class="col-12 text-center py-3">
+                                                <div class="spinner-border spinner-border-sm"></div>
+                                                Loading gallery...
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
                         </div>
                     </div>
 
@@ -92,4 +148,72 @@
     @{
         await Html.RenderPartialAsync("_ValidationScriptsPartial");
     }
+    <script>
+        function openImagePicker() {
+            const modal = new bootstrap.Modal(document.getElementById('imagePickerModal'));
+            modal.show();
+
+            fetch('/Image/GetAll')
+                .then(r => r.json())
+                .then(images => {
+                    const grid = document.getElementById('pickerGrid');
+                    if (!images.length) {
+                        grid.innerHTML = '<div class="col-12 text-center text-muted py-3">No images in gallery. Upload one first.</div>';
+                        return;
+                    }
+                    grid.innerHTML = images.map(img => `
+                        <div class="col-6 col-sm-4 col-md-3">
+                            <div class="card h-100 gallery-pick-item"
+                                 style="cursor:pointer;transition:.15s"
+                                 onclick="selectImage('${img.name}', '${img.sasUrl}')">
+                                <img src="${img.sasUrl}" alt="${img.name}"
+                                     style="width:100%;height:90px;object-fit:cover;
+                                            border-radius:var(--r) var(--r) 0 0" />
+                                <div class="card-body p-1 text-center">
+                                    <small class="text-muted text-truncate d-block"
+                                           style="font-size:.7rem" title="${img.name}">
+                                        ${img.name}
+                                    </small>
+                                </div>
+                            </div>
+                        </div>
+                    `).join('');
+                });
+        }
+
+        function selectImage(name, url) {
+            // Set hidden field
+            document.getElementById('imageNameField').value = name;
+            document.getElementById('selectedImageName').value = name;
+
+            // Show preview
+            let preview = document.getElementById('imagePreview');
+            let wrap    = document.getElementById('imagePreviewWrap');
+            if (preview) {
+                preview.src = url;
+                if (wrap) wrap.style.display = 'block';
+            }
+
+            // Close modal
+            bootstrap.Modal.getInstance(
+                document.getElementById('imagePickerModal')).hide();
+        }
+
+        function previewUpload(input) {
+            if (!input.files.length) return;
+            const file = input.files[0];
+            const reader = new FileReader();
+            reader.onload = e => {
+                // Clear gallery selection since we're uploading new
+                document.getElementById('imageNameField').value = '';
+                let preview = document.getElementById('imagePreview');
+                let wrap    = document.getElementById('imagePreviewWrap');
+                if (preview) {
+                    preview.src = e.target.result;
+                    if (wrap) wrap.style.display = 'block';
+                }
+            };
+            reader.readAsDataURL(file);
+        }
+    </script>
 }

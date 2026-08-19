@@ -169,11 +169,28 @@ else
 
                         <!-- Price + Stock -->
                         <div class="mt-auto">
+                            @{
+                                var dmap = ViewBag.DiscountMap as Dictionary<string, int> ?? new();
+                                bool hasDiscount = dmap.TryGetValue(product.RowKey, out int pct);
+                                double finalPrice = hasDiscount ? product.Price * (1 - pct / 100.0) : product.Price;
+                            }
                             <div class="d-flex justify-content-between align-items-center mb-2">
-                                <span class="fw-bold"
-                                      style="font-size:1.2rem;color:var(--azure-blue)">
-                                    R@(product.Price.ToString("N2"))
-                                </span>
+                                <div>
+                                    @if (hasDiscount)
+                                    {
+                                        <div class="d-flex align-items-center gap-1">
+                                            <span class="text-muted text-decoration-line-through" style="font-size:.78rem">
+                                                R@(product.Price.ToString("N2"))
+                                            </span>
+                                            <span class="status-badge" style="background:var(--danger-bg);color:var(--danger);font-size:.65rem">
+                                                -@(pct)%
+                                            </span>
+                                        </div>
+                                    }
+                                    <span class="fw-bold" style="font-size:1.2rem;color:var(--azure-blue)">
+                                        R@(finalPrice.ToString("N2"))
+                                    </span>
+                                </div>
                                 @if (product.StockQuantity > 10)
                                 {
                                     <span class="status-badge live" style="font-size:.7rem">

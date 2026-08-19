@@ -1,31 +1,30 @@
 ﻿using ABCRetail.OrderSystem.Interfaces;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using System.Text.RegularExpressions;
 
 namespace ABCRetail.OrderSystem.Controllers
 {
     public class OrderController : Controller
     {
         private readonly IQueueStorageService _queueService;
-        private readonly ILogger<OrderController> _logger;
+        private readonly IOrderService _orderService;
         private readonly IFunctionBridgeService _functions;
+        private readonly ILogger<OrderController> _logger;
+        private static readonly string[] Chain = { "Pending", "Processing", "Processed" };
 
-        public OrderController(IQueueStorageService queueService,
-                       ILogger<OrderController> logger,
-                       IFunctionBridgeService functions)
+        public OrderController(IQueueStorageService queueService, IOrderService orderService,
+            IFunctionBridgeService functions, ILogger<OrderController> logger)
         {
             _queueService = queueService;
-            _logger = logger;
+            _orderService = orderService;
             _functions = functions;
+            _logger = logger;
         }
 
         public async Task<IActionResult> Index()
         {
-            try
-            {
-                var messages = await _queueService.ReceiveMessagesAsync();
-                return View(messages);
-            }
+            try { return View(await _queueService.ReceiveMessagesAsync()); }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error loading queue messages.");
@@ -34,8 +33,7 @@ namespace ABCRetail.OrderSystem.Controllers
             }
         }
 
-        [HttpPost]
-        [ValidateAntiForgeryToken]
+        [HttpPost, ValidateAntiForgeryToken]
         public async Task<IActionResult> Send(string message)
         {
             if (string.IsNullOrWhiteSpace(message))
@@ -43,17 +41,7 @@ namespace ABCRetail.OrderSystem.Controllers
                 TempData["Error"] = "Message cannot be empty.";
                 return RedirectToAction(nameof(Index));
             }
-            try
-            {
-                await _queueService.SendMessageAsync(message);
-                string orderId = Guid.NewGuid().ToString()[..8].ToUpper();
-                await _functions.ProcessOrderAsync(orderId, "customer@abcretail.co.za", 0, message);
-                await _functions.ArchiveLogAsync("ORDER",
-                    $"Order message queued. ID: {orderId} | Message: {message[..Math.Min(message.Length, 80)]}");
-                TempData["Success"] = "Message added to the queue.";
-                await _functions.ArchiveLogAsync("QUEUE",
-    $"Manual queue message sent by {User.Identity?.Name}: {message[..Math.Min(message.Length, 80)]}");
-            }
+            try { await _queueService.SendMessageAsync(message); TempData["Success"] = "Message added to the queue."; }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error sending queue message.");
@@ -62,24 +50,79 @@ namespace ABCRetail.OrderSystem.Controllers
             return RedirectToAction(nameof(Index));
         }
 
-        [HttpPost]
-        [ValidateAntiForgeryToken]
-        [Authorize(Roles = "Admin")]
+        // Reads the [RK:xxxx] tag embedded in a queue message and advances that
+        // order one step: Pending -> Processing -> Processed. This is the actual
+        // link between "processing the queue" and the order's real status.
+        private async Task AdvanceOrderFromMessage(string? msg)
+        {
+            if (string.IsNullOrEmpty(msg)) return;
+            var m = Regex.Match(msg, @"\[RK:([a-fA-F0-9\-]+)\]");
+            if (!m.Success) return;
+
+            var order = await _orderService.GetOrderAsync(m.Groups[1].Value);
+            if (order == null) return;
+
+            int i = Array.IndexOf(Chain, order.Status);
+            if (i >= 0 && i < Chain.Length - 1)
+            {
+                await _orderService.UpdateOrderStatusAsync(order.RowKey, Chain[i + 1]);
+                await _functions.ArchiveLogAsync("ORDER",
+                    $"Order {order.OrderId} advanced {order.Status} → {Chain[i + 1]} via queue processing");
+            }
+        }
+
+        [HttpPost, ValidateAntiForgeryToken, Authorize(Roles = "Admin")]
         public async Task<IActionResult> Dequeue()
         {
             try
             {
                 var processed = await _queueService.DequeueNextMessageAsync();
+                await AdvanceOrderFromMessage(processed);
                 TempData["Success"] = processed != null
-                    ? $"Processed: {processed}"
+                    ? "Message processed and the linked order was advanced."
                     : "Queue is empty — no messages to process.";
-                await _functions.ArchiveLogAsync("QUEUE",
-    $"Message dequeued by admin {User.Identity?.Name}: {processed?[..Math.Min(processed.Length, 80)]}");
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error dequeuing message.");
                 TempData["Error"] = "Could not process the next message.";
+            }
+            return RedirectToAction(nameof(Index));
+        }
+
+        [HttpPost, ValidateAntiForgeryToken, Authorize(Roles = "Admin")]
+        public async Task<IActionResult> DequeueSpecific(int position)
+        {
+            try
+            {
+                string? processed = null;
+                for (int i = 0; i < position; i++)
+                    processed = await _queueService.DequeueNextMessageAsync();
+                await AdvanceOrderFromMessage(processed);
+                TempData["Success"] = $"Message {position} processed and its order was advanced.";
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error dequeuing position {Position}.", position);
+                TempData["Error"] = "Could not process that message.";
+            }
+            return RedirectToAction(nameof(Index));
+        }
+
+        [HttpPost, ValidateAntiForgeryToken, Authorize(Roles = "Admin")]
+        public async Task<IActionResult> ClearQueue()
+        {
+            try
+            {
+                int count = 0; string? msg;
+                while (count < 100 && (msg = await _queueService.DequeueNextMessageAsync()) != null) count++;
+                await _functions.ArchiveLogAsync("QUEUE", $"Queue cleared by admin {User.Identity?.Name} — {count} message(s) removed");
+                TempData["Success"] = $"Queue cleared — {count} message(s) removed.";
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error clearing queue.");
+                TempData["Error"] = "Could not clear the queue.";
             }
             return RedirectToAction(nameof(Index));
         }

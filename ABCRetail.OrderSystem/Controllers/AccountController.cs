@@ -123,7 +123,8 @@ namespace ABCRetail.OrderSystem.Controllers
                     Email = model.Email,
                     PhoneNumber = model.PhoneNumber,
                     PasswordHash = PasswordHasher.Hash(model.Password),
-                    Role = "Customer"
+                    Role = "Customer",
+                    CreatedDate = DateTimeOffset.UtcNow
                 };
                 await _tableStorage.AddCustomerAsync(customer);
 
@@ -158,15 +159,22 @@ namespace ABCRetail.OrderSystem.Controllers
         }
 
         // ── POST /Account/Logout ──────────────────────────────────────
-        [HttpPost]
-        [ValidateAntiForgeryToken]
+        [HttpPost, ValidateAntiForgeryToken]
         public async Task<IActionResult> Logout()
         {
             string name = User.Identity?.Name ?? "Unknown";
             await HttpContext.SignOutAsync("CookieAuth");
-            await _functions.ArchiveLogAsync("AUTH", $"Logout: {name}");
+            try { await _functions.ArchiveLogAsync("AUTH", $"Logout: {name}"); } catch { }
             return RedirectToAction("Index", "Storefront");
         }
+
+        [HttpGet, ActionName("Logout")]
+        public async Task<IActionResult> LogoutGet()
+        {
+            await HttpContext.SignOutAsync("CookieAuth");
+            return RedirectToAction("Index", "Storefront");
+        }
+
 
         // ── GET /Account/AccessDenied ─────────────────────────────────
         public IActionResult AccessDenied() => View();
@@ -183,9 +191,21 @@ namespace ABCRetail.OrderSystem.Controllers
         [Microsoft.AspNetCore.Authorization.Authorize]
         public async Task<IActionResult> Settings()
         {
+            if (User.IsInRole("Admin"))
+            {
+                ViewBag.IsAdmin = true;
+                return View(new CustomerProfile
+                {
+                    FirstName = "System",
+                    LastName = "Administrator",
+                    Email = "admin (hardcoded)",
+                    PhoneNumber = "N/A",
+                    Role = "Admin"
+                });
+            }
             var email = User.Identity?.Name ?? string.Empty;
             var profile = await _tableStorage.GetCustomerByEmailAsync(email);
-            if (profile == null) return RedirectToAction("Logout");
+            if (profile == null) return RedirectToAction(nameof(LogoutGet));
             return View(profile);
         }
 

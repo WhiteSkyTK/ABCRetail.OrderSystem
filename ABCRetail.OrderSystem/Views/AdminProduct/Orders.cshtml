@@ -106,23 +106,24 @@ else
                                     <span class="status-badge info">@order.Status</span>
                                 }
                             </td>
-                            <td>
-                                @if (order.Status == "Pending")
-                                {
-                                    <form asp-action="ProcessOrder" method="post" class="d-inline"
-                                          onsubmit="return confirm('Mark @order.OrderId as processed?')">
-                                        @Html.AntiForgeryToken()
-                                        <input type="hidden" name="orderId" value="@order.OrderId" />
-                                        <input type="hidden" name="rowKey" value="@order.RowKey" />
-                                        <button type="submit" class="btn btn-sm btn-primary">
-                                            <i class="bi bi-check2 me-1"></i>Process
-                                        </button>
-                                    </form>
-                                }
-                                else
-                                {
-                                    <span class="text-muted small">Done</span>
-                                }
+                               <td>
+                                <select name="status" class="form-select form-select-sm" style="width:auto">
+                                    @foreach (var s in new[] { "Pending", "Processing", "Processed", "Shipped", "Delivered", "On Hold", "Issue", "Cancelled" })
+                                    {
+                                        <option value="@s" selected="@(order.Status == s ? "selected" : null)">@s</option>
+                                    }
+                                </select>
+
+                                <form id="delOrder_@order.RowKey" asp-action="DeleteOrder" method="post" class="d-inline ms-1">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="rowKey" value="@order.RowKey" />
+                                    <input type="hidden" name="orderId" value="@order.OrderId" />
+                                    <button type="button" class="btn btn-sm btn-outline-danger"
+                                            data-confirm-form="delOrder_@order.RowKey"
+                                            data-confirm-message="Delete order @order.OrderId? This cannot be undone.">
+                                        <i class="bi bi-trash"></i>
+                                    </button>
+                                </form>
                             </td>
                         </tr>
                     }
@@ -130,4 +131,5 @@ else
             </table>
         </div>
     </div>
+
 }

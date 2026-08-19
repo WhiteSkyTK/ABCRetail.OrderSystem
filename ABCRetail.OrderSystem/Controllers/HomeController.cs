@@ -89,6 +89,17 @@ namespace ABCRetail.OrderSystem.Controllers
                 vm.LogError = true;
             }
 
+            try
+            {
+                var eventService = HttpContext.RequestServices
+                    .GetRequiredService<ISeasonalEventService>();
+                vm.ActiveEvents = await eventService.GetActiveEventsAsync();
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Dashboard: could not load seasonal events.");
+            }
+
             return View(vm);
         }
 

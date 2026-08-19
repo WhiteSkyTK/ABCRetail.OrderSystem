@@ -29,15 +29,35 @@
 </div>
 
 <!-- ── PEAK SEASON BANNER ─────────────────────────────────── -->
-<div class="peak-banner fade-up-1">
-    <span style="font-size:1.5rem">🎄</span>
-    <div>
-        <strong>PEAK SEASON — Christmas 2026</strong><br />
-        High transaction volume expected. Xbox Series X, PlayStation 5, and iPhone 16 Pro are top sellers.
-        Monitor the Order Queue closely for processing delays.
-    </div>
-    <span class="status-badge live ms-auto">LIVE</span>
-</div>
+@* ── DYNAMIC SEASONAL EVENTS (admin-managed, date-filtered) ── *@
+@if (Model.ActiveEvents.Any())
+{
+    @foreach (var evt in Model.ActiveEvents)
+    {
+        <div class="event-banner theme-@evt.Theme fade-up mb-3">
+            <div style="font-size:1.8rem;flex-shrink:0">
+                @(evt.Theme switch {
+                    "christmas"   => "🎄",
+                    "blackfriday" => "🖤",
+                    "newyear"     => "🎆",
+                    "womensday"   => "💜",
+                    "heritage"    => "🟢",
+                    "freedomday"  => "🇿🇦",
+                    _             => "⭐"
+                })
+            </div>
+            <div class="flex-grow-1">
+                <p class="event-title">@evt.Title</p>
+                <p class="event-slogan">@evt.Slogan</p>
+            </div>
+            @if (evt.DiscountPercent > 0)
+            {
+                <div class="discount-badge">@(evt.DiscountPercent)% OFF</div>
+            }
+            <span class="event-badge ms-auto">@evt.BadgeText</span>
+        </div>
+    }
+}
 
 <!-- ── STAT CARDS (real counts from Azure) ───────────────── -->
 <div class="row g-3 mb-4 fade-up-1">

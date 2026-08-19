@@ -60,6 +60,14 @@ namespace ABCRetail.OrderSystem.Controllers
                 ViewBag.SelectedCategory = category;
                 ViewBag.SearchTerm = search;
                 ViewBag.ActiveEvents = await _eventService.GetActiveEventsAsync();
+
+                var discountMap = new Dictionary<string, int>();
+                var activeEvts = ViewBag.ActiveEvents as List<SeasonalEvent> ?? new();
+                foreach (var evt in activeEvts)
+                    foreach (var pid in evt.ProductIds)
+                        if (!discountMap.ContainsKey(pid) || evt.DiscountPercent > discountMap[pid])
+                            discountMap[pid] = evt.DiscountPercent;
+                ViewBag.DiscountMap = discountMap;
                 return View(products);
             }
             catch (Exception ex)
@@ -107,19 +115,16 @@ namespace ABCRetail.OrderSystem.Controllers
         }
 
         // POST: /Storefront/Checkout
-        [HttpPost]
-        [ValidateAntiForgeryToken]
+        [HttpPost, ValidateAntiForgeryToken]
         public async Task<IActionResult> Checkout(CheckoutViewModel vm)
         {
             ModelState.Remove(nameof(vm.ProductId));
             ModelState.Remove(nameof(vm.ProductName));
             ModelState.Remove(nameof(vm.ImageSasUrl));
-
             if (!ModelState.IsValid) return View(vm);
 
             try
             {
-                // 1. Save order to Azure Tables
                 var order = new Order
                 {
                     CustomerName = vm.CustomerName,
@@ -132,32 +137,24 @@ namespace ABCRetail.OrderSystem.Controllers
                     TotalAmount = vm.TotalAmount
                 };
                 await _orderService.PlaceOrderAsync(order);
-
-                // 2. Decrement stock
                 await _productService.DecrementStockAsync(vm.ProductId, vm.Quantity);
 
-                // 3. Push to Azure Queue automatically
+                // [RK:...] links this message back to the order for automatic status advancement
                 string queueMsg =
-                    $"Order {order.OrderId} | Customer: {vm.CustomerEmail} | " +
-                    $"Product: {vm.ProductName} | Qty: {vm.Quantity} | " +
-                    $"Total: R{vm.TotalAmount:F2} | Status: Pending";
+                    $"[RK:{order.RowKey}] Order {order.OrderId} | Customer: {vm.CustomerEmail} | " +
+                    $"Product: {vm.ProductName} | Qty: {vm.Quantity} | Total: R{vm.TotalAmount:F2} | Status: Pending";
                 await _queueService.SendMessageAsync(queueMsg);
+                await _functions.ProcessOrderAsync(order.OrderId, vm.CustomerEmail, vm.TotalAmount, "Pending");
 
-                // 4. Background: call Azure Function + auto-log
-                await _functions.ProcessOrderAsync(
-                    order.OrderId, vm.CustomerEmail, vm.TotalAmount, "Pending");
+                string last4 = vm.CardNumber.Replace(" ", "");
+                last4 = last4.Length >= 4 ? last4[^4..] : "****";
+                await _functions.ArchiveLogAsync("PAYMENT",
+                    $"Payment R{vm.TotalAmount:F2} processed for {vm.CustomerEmail} | Order: {order.OrderId} | Card: ****{last4}");
                 await _functions.ArchiveLogAsync("ORDER",
-                    $"New order {order.OrderId} placed by {vm.CustomerEmail} " +
-                    $"for {vm.ProductName} x{vm.Quantity} — R{vm.TotalAmount:F2}");
+                    $"New order {order.OrderId} placed by {vm.CustomerEmail} for {vm.ProductName} x{vm.Quantity} — R{vm.TotalAmount:F2}");
 
-                _logger.LogInformation("Order {Id} placed by {Email}.",
-                    order.OrderId, vm.CustomerEmail);
-
-                TempData["Success"] =
-                    $"Order {order.OrderId} placed successfully! " +
-                    $"Confirmation sent to {vm.CustomerEmail}.";
-                return RedirectToAction("Confirmation",
-                    new { orderId = order.OrderId });
+                TempData["Success"] = $"Payment successful! Order reference: {order.OrderId}";
+                return RedirectToAction("Confirmation", new { orderId = order.OrderId });
             }
             catch (Exception ex)
             {
@@ -276,7 +273,7 @@ namespace ABCRetail.OrderSystem.Controllers
                     await _functions.ProcessOrderAsync(order.OrderId, vm.CustomerEmail, item.Total);
                 }
 
-                decimal cartTotal = cartItems.Sum(i => i.Total);
+                double cartTotal = cartItems.Sum(i => i.Total);
 
                 // Log payment (card details never logged — only last 4 digits)
                 string last4 = vm.CardNumber.Replace(" ", "");
@@ -302,11 +299,78 @@ namespace ABCRetail.OrderSystem.Controllers
             }
         }
 
+        // GET: /Storefront/Detail/{id}
+        public async Task<IActionResult> Detail(string id)
+        {
+            if (string.IsNullOrEmpty(id)) return NotFound();
+            var product = await _productService.GetProductAsync(id);
+            if (product == null) return NotFound();
+
+            ViewBag.ImageUrl = _blobService.GetSasUrl(product.ImageName);
+            ViewBag.Categories = await _productService.GetCategoriesAsync();
+
+            var activeEvents = await _eventService.GetActiveEventsAsync();
+            var discountMap = new Dictionary<string, int>();
+            foreach (var evt in activeEvents)
+                foreach (var pid in evt.ProductIds)
+                    if (!discountMap.ContainsKey(pid) || evt.DiscountPercent > discountMap[pid])
+                        discountMap[pid] = evt.DiscountPercent;
+            ViewBag.DiscountMap = discountMap;
+
+            return View(product);
+        }
+
         // GET: /Storefront/Confirmation?orderId=ORD-xxx
         public IActionResult Confirmation(string orderId)
         {
             ViewBag.OrderId = orderId;
             return View();
+        }
+
+        [HttpPost, ValidateAntiForgeryToken, Microsoft.AspNetCore.Authorization.Authorize]
+        public async Task<IActionResult> CancelOrder(string rowKey, string? reason)
+        {
+            var order = await _orderService.GetOrderAsync(rowKey);
+            if (order == null || order.CustomerEmail != User.Identity?.Name)
+            {
+                TempData["Error"] = "Order not found.";
+                return RedirectToAction(nameof(MyOrders));
+            }
+            if (order.Status is not ("Pending" or "Processing"))
+            {
+                TempData["Error"] = "This order can no longer be cancelled.";
+                return RedirectToAction(nameof(MyOrders));
+            }
+
+            string finalReason = string.IsNullOrWhiteSpace(reason)
+                ? "Cancelled by customer (no reason given)"
+                : reason.Trim();
+
+            await _orderService.UpdateOrderStatusAsync(rowKey, "Cancelled", finalReason);
+            await _functions.ArchiveLogAsync("ORDER", $"Order {order.OrderId} cancelled by {User.Identity?.Name}: {finalReason}");
+            TempData["Success"] = "Your order has been cancelled.";
+            return RedirectToAction(nameof(MyOrders));
+        }
+
+        [HttpPost, ValidateAntiForgeryToken, Microsoft.AspNetCore.Authorization.Authorize]
+        public async Task<IActionResult> UpdateOrderContact(string rowKey, string phone, string address)
+        {
+            var order = await _orderService.GetOrderAsync(rowKey);
+            if (order == null || order.CustomerEmail != User.Identity?.Name)
+            {
+                TempData["Error"] = "Order not found.";
+                return RedirectToAction(nameof(MyOrders));
+            }
+            if (order.Status is not ("Pending" or "Processing"))
+            {
+                TempData["Error"] = "This order can no longer be edited.";
+                return RedirectToAction(nameof(MyOrders));
+            }
+
+            await _orderService.UpdateOrderContactAsync(rowKey, phone, address);
+            await _functions.ArchiveLogAsync("ORDER", $"Order {order.OrderId} shipping info updated by {User.Identity?.Name}");
+            TempData["Success"] = "Shipping details updated.";
+            return RedirectToAction(nameof(MyOrders));
         }
     }
 }

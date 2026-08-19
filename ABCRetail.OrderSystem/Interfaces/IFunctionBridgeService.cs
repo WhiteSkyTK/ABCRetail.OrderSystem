@@ -8,7 +8,7 @@
     {
         Task StoreCustomerAsync(string firstName, string lastName, string email, string phone);
         Task UploadMediaAsync(Stream fileStream, string fileName);
-        Task ProcessOrderAsync(string orderId, string customerEmail, decimal totalAmount, string status = "Pending");
+        Task ProcessOrderAsync(string orderId, string customerEmail, double totalAmount, string status = "Pending");
         Task ArchiveLogAsync(string category, string message);
     }
 }

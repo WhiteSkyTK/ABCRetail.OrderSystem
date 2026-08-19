@@ -45,6 +45,8 @@ namespace ABCRetail.OrderSystem.Services
         // Used by ProductService to get a SAS URL for a specific blob by name
         public string GetSasUrl(string blobName)
         {
+            if (string.IsNullOrEmpty(blobName)) return string.Empty;   // ← add this line
+
             var blobClient = _containerClient.GetBlobClient(blobName);
             return blobClient.ExistsAsync().Result.Value
                 ? blobClient.GenerateSasUri(
@@ -52,5 +54,6 @@ namespace ABCRetail.OrderSystem.Services
                     DateTimeOffset.UtcNow.AddHours(2)).ToString()
                 : string.Empty;
         }
+    
     }
 }

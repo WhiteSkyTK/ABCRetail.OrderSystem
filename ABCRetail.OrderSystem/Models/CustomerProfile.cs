@@ -39,5 +39,7 @@ namespace ABCRetail.OrderSystem.Models
 
         public string PasswordHash { get; set; } = string.Empty;
         public string Role { get; set; } = "Customer";   // Customer or Admin
+
+        public DateTimeOffset CreatedDate { get; set; } = DateTimeOffset.UtcNow;
     }
 }

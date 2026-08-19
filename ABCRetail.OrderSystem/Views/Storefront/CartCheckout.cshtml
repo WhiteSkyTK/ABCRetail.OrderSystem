@@ -113,16 +113,10 @@
                         Payment Details
                     </span>
                     <!-- Card logos -->
-                    <div class="d-flex gap-2">
-                        @foreach (var icon in new[]{"visa","mastercard","amex"})
+                    <div class="card-brand-row">
+                        @foreach (var icon in new[] { "visa", "mastercard", "amex" })
                         {
-                            <div style="width:36px;height:22px;background:#f8f9fa;
-                                        border:1px solid var(--border);border-radius:4px;
-                                        display:flex;align-items:center;justify-content:center;
-                                        font-size:.55rem;font-weight:800;color:var(--text-muted);
-                                        text-transform:uppercase">
-                                @icon
-                            </div>
+                            <div class="card-brand-badge">@icon</div>
                         }
                     </div>
                 </div>
@@ -223,7 +217,16 @@
 
 @section Scripts {
     @{ await Html.RenderPartialAsync("_ValidationScriptsPartial"); }
+
     <script>
+        // Hide overlay on page load — clears it if user navigated back
+        window.addEventListener('pageshow', function () {
+            const overlay = document.getElementById('payOverlay');
+            if (overlay) overlay.style.display = 'none';
+            const btn = document.getElementById('payBtn');
+            if (btn) btn.disabled = false;
+        });
+
         function formatCardNumber(el) {
             let v = el.value.replace(/\D/g, '').slice(0, 16);
             el.value = v.match(/.{1,4}/g)?.join(' ') ?? v;
@@ -236,12 +239,31 @@
         }
 
         function showPaymentProcessing() {
-            // Only show overlay if form is valid
-            const form = document.getElementById('checkoutForm');
-            if (form.checkValidity()) {
-                document.getElementById('payOverlay').style.display = 'flex';
-                document.getElementById('payBtn').disabled = true;
+            // Validate ALL required fields before showing overlay
+            const form    = document.getElementById('checkoutForm');
+            const inputs  = form.querySelectorAll('[required]');
+            let   allFilled = true;
+
+            inputs.forEach(input => {
+                if (!input.value.trim()) allFilled = false;
+            });
+
+            if (!allFilled || !form.checkValidity()) {
+                // Let browser/Razor validation show errors — don't show overlay
+                return;
             }
+
+            document.getElementById('payOverlay').style.display = 'flex';
+            document.getElementById('payBtn').disabled = true;
+        }
+
+                       function updateCheckoutTotal() {
+            const qty = parseInt(document.getElementById('qtyInput')?.value
+                ?? document.querySelector('[name="Quantity"]').value) || 1;
+            const unit = parseFloat(document.getElementById('unitPriceVal').dataset.val);
+            const total = (qty * unit).toFixed(2);
+            document.getElementById('totalDisplay').textContent = 'R' + total;
+            document.getElementById('payBtnAmount').textContent = 'R' + total;
         }
     </script>
 }

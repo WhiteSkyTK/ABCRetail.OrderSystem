@@ -191,8 +191,7 @@
                    class="btn btn-outline-secondary">
                     <i class="bi bi-arrow-left me-1"></i>Back to Cart
                 </a>
-                <button type="submit" class="btn btn-primary px-4"
-                        id="payBtn" onclick="showPaymentProcessing()">
+                <button type="submit" class="btn btn-primary px-4" id="payBtn">
                     <i class="bi bi-lock-fill me-1"></i>
                     Pay R@(Model.Total.ToString("N2"))
                 </button>
@@ -238,24 +237,11 @@
             el.value = v;
         }
 
-        function showPaymentProcessing() {
-            // Validate ALL required fields before showing overlay
-            const form    = document.getElementById('checkoutForm');
-            const inputs  = form.querySelectorAll('[required]');
-            let   allFilled = true;
-
-            inputs.forEach(input => {
-                if (!input.value.trim()) allFilled = false;
-            });
-
-            if (!allFilled || !form.checkValidity()) {
-                // Let browser/Razor validation show errors — don't show overlay
-                return;
-            }
-
+                document.getElementById('checkoutForm').addEventListener('submit', function (e) {
+            if (!this.checkValidity()) return;   // let native HTML5 validation show errors
             document.getElementById('payOverlay').style.display = 'flex';
-            document.getElementById('payBtn').disabled = true;
-        }
+            setTimeout(() => { document.getElementById('payBtn').disabled = true; }, 0);
+        });
 
                        function updateCheckoutTotal() {
             const qty = parseInt(document.getElementById('qtyInput')?.value

@@ -259,7 +259,7 @@ namespace ABCRetail.OrderSystem.Controllers
                 return View(evt);
             }
 
-            evt.ProductIdsCsv = string.Join(",", Request.Form["SelectedProductIds"].ToArray());
+            evt.ProductIdsCsv = string.Join(",", (string[])Request.Form["SelectedProductIds"]);
             await _eventService.AddEventAsync(evt);
             await _functions.ArchiveLogAsync("ADMIN", $"Seasonal event created: {evt.Title}");
             TempData["Success"] = $"Event '{evt.Title}' created.";
@@ -289,7 +289,7 @@ namespace ABCRetail.OrderSystem.Controllers
                 return View(evt);
             }
 
-            evt.ProductIdsCsv = string.Join(",", Request.Form["SelectedProductIds"].ToArray());
+            evt.ProductIdsCsv = string.Join(",", (string[])Request.Form["SelectedProductIds"]);
             await _eventService.UpdateEventAsync(evt);
             await _functions.ArchiveLogAsync("ADMIN", $"Seasonal event updated: {evt.Title}");
             TempData["Success"] = $"Event '{evt.Title}' updated.";

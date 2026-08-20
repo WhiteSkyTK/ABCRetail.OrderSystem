@@ -80,16 +80,15 @@ else
                                 </a>
 
                                 <!-- Delete -->
-                                <form id="imgDel_@img.Name.Replace('.','_').Replace('-','_')"
+                                <form id="imgDel_@img.Name.Replace('.', '_').Replace('-', '_')"
                                       asp-action="Delete" method="post">
                                     @Html.AntiForgeryToken()
                                     <input type="hidden" name="fileName" value="@img.Name" />
                                     <button type="button"
                                             class="btn btn-sm btn-outline-danger"
                                             title="Delete"
-                                            onclick="confirmAction(
-                                                            'imgDel_@img.Name.Replace('.', '_').Replace('-', '_')',
-                                                            'Permanently delete @img.Name?')">
+                                            data-confirm-form="imgDel_@img.Name.Replace('.', '_').Replace('-', '_')"
+                                            data-confirm-message="Permanently delete @img.Name?">
                                         <i class="bi bi-trash"></i>
                                     </button>
                                 </form>

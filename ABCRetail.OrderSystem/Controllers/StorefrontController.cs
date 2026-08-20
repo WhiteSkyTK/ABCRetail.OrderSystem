@@ -64,7 +64,7 @@ namespace ABCRetail.OrderSystem.Controllers
                 var discountMap = new Dictionary<string, int>();
                 var activeEvts = ViewBag.ActiveEvents as List<SeasonalEvent> ?? new();
                 foreach (var evt in activeEvts)
-                    foreach (var pid in evt.ProductIds)
+                    foreach (var pid in evt.GetProductIds())
                         if (!discountMap.ContainsKey(pid) || evt.DiscountPercent > discountMap[pid])
                             discountMap[pid] = evt.DiscountPercent;
                 ViewBag.DiscountMap = discountMap;
@@ -312,7 +312,7 @@ namespace ABCRetail.OrderSystem.Controllers
             var activeEvents = await _eventService.GetActiveEventsAsync();
             var discountMap = new Dictionary<string, int>();
             foreach (var evt in activeEvents)
-                foreach (var pid in evt.ProductIds)
+                foreach (var pid in evt.GetProductIds())
                     if (!discountMap.ContainsKey(pid) || evt.DiscountPercent > discountMap[pid])
                         discountMap[pid] = evt.DiscountPercent;
             ViewBag.DiscountMap = discountMap;

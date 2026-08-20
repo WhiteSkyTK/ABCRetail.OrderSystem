@@ -82,7 +82,7 @@
                                     <div class="form-check">
                                         <input class="form-check-input" type="checkbox" name="SelectedProductIds"
                                                value="@p.RowKey" id="pid_@p.RowKey"
-                                               checked="@(Model.ProductIds.Contains(p.RowKey))" />
+                                               checked="@(Model.GetProductIds().Contains(p.RowKey))" />
                                         <label class="form-check-label" for="pid_@p.RowKey" style="font-size:.82rem">@p.Name</label>
                                     </div>
                                 </div>

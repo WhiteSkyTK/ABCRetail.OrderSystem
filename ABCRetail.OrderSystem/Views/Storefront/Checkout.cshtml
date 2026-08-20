@@ -175,8 +175,7 @@
                 <a asp-action="Index" class="btn btn-outline-secondary">
                     <i class="bi bi-arrow-left me-1"></i>Cancel
                 </a>
-                <button type="submit" class="btn btn-primary px-4" id="payBtn"
-                        onclick="showPaymentProcessing()">
+                <button type="submit" class="btn btn-primary px-4" id="payBtn">
                     <i class="bi bi-lock-fill me-1"></i>
                     Pay <span id="payBtnAmount">R@(Model.TotalAmount.ToString("N2"))</span>
                 </button>
@@ -220,12 +219,11 @@
             el.value = v;
         }
 
-        function showPaymentProcessing() {
-            const form = document.getElementById('checkoutForm');
-            if (!form.checkValidity()) return;
+                document.getElementById('checkoutForm').addEventListener('submit', function (e) {
+            if (!this.checkValidity()) return;   // let native HTML5 validation show errors
             document.getElementById('payOverlay').style.display = 'flex';
-            document.getElementById('payBtn').disabled = true;
-        }
+            setTimeout(() => { document.getElementById('payBtn').disabled = true; }, 0);
+        });
 
         function updateCheckoutTotal() {
             const qty   = parseInt(document.getElementById('qtyInput').value) || 1;

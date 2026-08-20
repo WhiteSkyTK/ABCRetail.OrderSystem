@@ -106,14 +106,18 @@ else
                                     <span class="status-badge info">@order.Status</span>
                                 }
                             </td>
-                               <td>
-                                <select name="status" class="form-select form-select-sm" style="width:auto">
-                                    @foreach (var s in new[] { "Pending", "Processing", "Processed", "Shipped", "Delivered", "On Hold", "Issue", "Cancelled" })
-                                    {
-                                        <option value="@s" selected="@(order.Status == s ? "selected" : null)">@s</option>
-                                    }
-                                </select>
-
+                            <td>
+                                <form asp-action="EditOrderStatus" method="post" class="d-inline">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="rowKey" value="@order.RowKey" />
+                                    <select name="status" class="form-select form-select-sm" style="width:auto"
+                                            onchange="this.form.submit()">
+                                        @foreach (var s in new[] { "Pending", "Processing", "Processed", "Shipped", "Delivered", "On Hold", "Issue", "Cancelled" })
+                                        {
+                                            <option value="@s" selected="@(order.Status == s ? "selected" : null)">@s</option>
+                                        }
+                                    </select>
+                                </form>
                                 <form id="delOrder_@order.RowKey" asp-action="DeleteOrder" method="post" class="d-inline ms-1">
                                     @Html.AntiForgeryToken()
                                     <input type="hidden" name="rowKey" value="@order.RowKey" />

@@ -108,7 +108,7 @@ The app seeds a sample product catalogue and seasonal events on first run if the
 
 The web app is deployed to **Azure App Service**.
 
-- **Live URL:** _add your deployed App Service URL here_
+- **Live URL:** _[https://st10296818-cje0azbufzcaeffj.centralindia-01.azurewebsites.net](https://st10296818-cje0azbufzcaeffj.centralindia-01.azurewebsites.net)_
 - Tested locally via `dotnet run` and confirmed working identically on the deployed App Service instance.
 
 ## Architecture Notes
